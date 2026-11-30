@@ -1,0 +1,33 @@
+{
+  "id": "synthetic-a-001",
+  "user_id": "00000000-0000-4000-8000-0000000000a1",
+  "base_model_id": "example.provider.model-x",
+  "name": "Één Café-assistent — überhaupt",
+  "params": {
+    "system": "Je bent een vriendelijke assistent.\r\nAntwoord altijd in het Nederlands: één, twee, drie — café, coördinatie, naïef.\n😀 Emoji blijven behouden."
+  },
+  "meta": {
+    "profile_image_url": "/static/favicon.png",
+    "description": "Synthetische eenvoudige agent met Nederlandse tekst.",
+    "capabilities": {
+      "vision": true,
+      "file_upload": true,
+      "web_search": false,
+      "image_generation": true,
+      "code_interpreter": false,
+      "citations": true,
+      "status_updates": true
+    },
+    "suggestion_prompts": [
+      {"content": "Schrijf een korte e-mail over de vergadering.", "title": ["E-mail", "schrijven"]},
+      {"content": "Leg dit begrip eenvoudig uit.", "title": ["Uitleg"]}
+    ],
+    "tags": [{"name": "synthetisch"}]
+  },
+  "access_grants": [],
+  "is_active": true,
+  "updated_at": 1700000000,
+  "created_at": 1690000000,
+  "user": {"id": "00000000-0000-4000-8000-0000000000a1", "name": "Test Eigenaar A", "role": "user", "email": "owner-a@example.invalid"},
+  "write_access": true
+}

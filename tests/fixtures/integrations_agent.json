@@ -1,0 +1,25 @@
+[
+  {
+    "id": "synthetic-c-001",
+    "user_id": "00000000-0000-4000-8000-0000000000c1",
+    "base_model_id": "example.provider.model-x",
+    "name": "Integratieagent",
+    "params": {"system": "Gebruik de tools om gegevens op te halen. Datum: {{CURRENT_DATE}}", "temperature": 0.2, "custom_params": {"secret_like": "not-copied"}},
+    "meta": {
+      "description": "Synthetische agent met tools en API-integraties.",
+      "capabilities": {"web_search": true, "code_interpreter": true},
+      "builtinTools": {"memory": true, "time": true, "knowledge": true},
+      "toolIds": ["synthetic_weather_api"],
+      "actionIds": ["synthetic_export_action"],
+      "defaultFeatureIds": ["web_search"],
+      "suggestion_prompts": null,
+      "tags": []
+    },
+    "access_grants": [],
+    "is_active": false,
+    "updated_at": 1700000000000,
+    "created_at": 1690000000,
+    "user": {"id": "00000000-0000-4000-8000-0000000000c1", "name": "Test Eigenaar C", "role": "user", "email": "owner-c@example.invalid"},
+    "write_access": true
+  }
+]

@@ -1,0 +1,1 @@
+Gebruik de weer-tool om het actuele weerbericht op te halen. De datum van vandaag is {{CURRENT_DATE}}.

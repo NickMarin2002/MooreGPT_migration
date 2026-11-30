@@ -1,0 +1,109 @@
+[
+  {
+    "id": "voorbeeld-notulen-assistent",
+    "user_id": "00000000-0000-4000-8000-000000000101",
+    "base_model_id": "example.provider.general-model",
+    "name": "Notulen-assistent (voorbeeld)",
+    "params": {
+      "system": "Je bent een assistent die vergadernotities omzet naar beknopte notulen.\n\nRichtlijnen:\n- Schrijf in het Nederlands.\n- Gebruik kopjes: Aanwezig, Besluiten, Actiepunten.\n- Verzin geen informatie die niet in de notities staat."
+    },
+    "meta": {
+      "profile_image_url": "/static/favicon.png",
+      "description": "Zet ruwe vergadernotities om naar gestructureerde notulen.",
+      "capabilities": {
+        "vision": false,
+        "file_upload": true,
+        "web_search": false,
+        "image_generation": false,
+        "code_interpreter": false,
+        "citations": true,
+        "status_updates": true
+      },
+      "suggestion_prompts": [
+        {"content": "Maak notulen van de volgende aantekeningen:", "title": ["Notulen", "maken"]},
+        {"content": "Haal alle actiepunten met eigenaar uit deze tekst.", "title": ["Actiepunten"]}
+      ],
+      "tags": [{"name": "voorbeeld"}]
+    },
+    "access_grants": [],
+    "is_active": true,
+    "updated_at": 1735000000,
+    "created_at": 1730000000,
+    "user": {"id": "00000000-0000-4000-8000-000000000101", "name": "Voorbeeld Eigenaar", "role": "user", "email": "voorbeeld@example.invalid"},
+    "write_access": true
+  },
+  {
+    "id": "voorbeeld-beleidsvraagbaak",
+    "user_id": "00000000-0000-4000-8000-000000000102",
+    "base_model_id": "example.provider.general-model",
+    "name": "Beleidsvraagbaak (voorbeeld)",
+    "params": {
+      "system": "Beantwoord vragen over het interne beleid uitsluitend op basis van de gekoppelde documenten. Noem altijd de bron."
+    },
+    "meta": {
+      "profile_image_url": "/static/favicon.png",
+      "description": "Vraagbaak op basis van synthetische beleidsdocumenten.",
+      "capabilities": {"file_upload": false, "web_search": false, "citations": true},
+      "knowledge": [
+        {
+          "type": "file",
+          "id": "voorbeeld-file-1",
+          "url": "voorbeeld-file-1",
+          "name": "voorbeeld-thuiswerkbeleid.pdf",
+          "status": "uploaded",
+          "size": 48213,
+          "error": "",
+          "itemId": "voorbeeld-item-1",
+          "file": {"id": "voorbeeld-file-1", "filename": "voorbeeld-thuiswerkbeleid.pdf", "meta": {"name": "voorbeeld-thuiswerkbeleid.pdf", "content_type": "application/pdf", "size": 48213}}
+        },
+        {
+          "type": "collection",
+          "id": "voorbeeld-collectie-1",
+          "name": "Voorbeeld HR-collectie",
+          "description": "Synthetische HR-documenten.",
+          "files": [
+            {"id": "voorbeeld-cf-1", "meta": {"name": "verlofregeling.docx", "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "size": 20480, "data": {}}},
+            {"id": "voorbeeld-cf-2", "meta": {"name": "declaratiebeleid.pdf", "content_type": "application/pdf", "size": 30720, "data": {}}}
+          ]
+        }
+      ],
+      "suggestion_prompts": null,
+      "tags": []
+    },
+    "access_grants": [
+      {"id": "voorbeeld-grant-1", "principal_type": "group", "principal_id": "voorbeeld-groep", "permission": "read", "resource_id": "voorbeeld-beleidsvraagbaak", "resource_type": "model", "created_at": 1730000000}
+    ],
+    "is_active": true,
+    "updated_at": 1735000000,
+    "created_at": 1730000000,
+    "user": {"id": "00000000-0000-4000-8000-000000000102", "name": "Voorbeeld Eigenaar", "role": "user", "email": "voorbeeld@example.invalid"},
+    "write_access": true
+  },
+  {
+    "id": "voorbeeld-weerbericht-tool",
+    "user_id": "00000000-0000-4000-8000-000000000103",
+    "base_model_id": "example.provider.general-model",
+    "name": "Weerbericht met API (voorbeeld)",
+    "params": {
+      "system": "Gebruik de weer-tool om het actuele weerbericht op te halen. De datum van vandaag is {{CURRENT_DATE}}.",
+      "temperature": 0.2
+    },
+    "meta": {
+      "profile_image_url": "/static/favicon.png",
+      "description": "Voorbeeld van een agent met een externe API-tool.",
+      "capabilities": {"web_search": true, "code_interpreter": false},
+      "builtinTools": {"time": true, "memory": false, "knowledge": false},
+      "toolIds": ["voorbeeld_weer_api"],
+      "actionIds": ["voorbeeld_exporteer_naar_pdf"],
+      "defaultFeatureIds": ["web_search"],
+      "suggestion_prompts": [{"content": "Wat voor weer wordt het morgen in Enschede?", "title": ["Weer", "morgen"]}],
+      "tags": []
+    },
+    "access_grants": [],
+    "is_active": true,
+    "updated_at": 1735000000,
+    "created_at": 1730000000,
+    "user": {"id": "00000000-0000-4000-8000-000000000103", "name": "Voorbeeld Eigenaar", "role": "user", "email": "voorbeeld@example.invalid"},
+    "write_access": true
+  }
+]

@@ -22,10 +22,10 @@ htmlcov/
 !.env.example
 
 # Real migration data must never be committed (exports, converted output, Excel masters)
-exports/
-converted/
-output/
-staging/
+/exports/
+/converted/
+/output/
+/staging/
 *.xlsx
 *.xlsm
 

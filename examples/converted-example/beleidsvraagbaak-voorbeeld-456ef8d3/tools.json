@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "tools": [
+    {
+      "kind": "capability",
+      "source_id": "citations",
+      "enabled": true,
+      "status": "unsupported",
+      "copilot_recommendation": "Open WebUI UI behaviour; no setting migrated."
+    }
+  ]
+}

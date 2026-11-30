@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "source": {
+    "platform": "MooreGPT (Open WebUI models export)",
+    "agent_id": "voorbeeld-notulen-assistent",
+    "file": "example-agents.json[0]",
+    "owner": {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "name": "Voorbeeld Eigenaar"
+    },
+    "is_active": true,
+    "created_at": "2024-10-27T03:33:20Z",
+    "updated_at": "2024-12-24T00:26:40Z",
+    "sharing_principals": {}
+  },
+  "copilot": {
+    "name": "Notulen-assistent (voorbeeld)",
+    "description": "Zet ruwe vergadernotities om naar gestructureerde notulen.",
+    "instructions_file": "instructions.md",
+    "conversation_starters_file": "conversation-starters.json",
+    "knowledge_file": "knowledge.json",
+    "tools_file": "tools.json",
+    "recommended_settings": {
+      "code_interpreter": false,
+      "file_uploads": true,
+      "web_search": false
+    }
+  },
+  "compatibility": {
+    "source_model": "example.provider.general-model",
+    "model_parameters": {},
+    "default_features": []
+  },
+  "metadata": {
+    "tags": [
+      "voorbeeld"
+    ]
+  },
+  "complexity": "A_SIMPLE",
+  "deployment_readiness": "ready"
+}

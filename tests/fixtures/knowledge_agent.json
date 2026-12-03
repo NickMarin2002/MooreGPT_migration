@@ -1,0 +1,53 @@
+[
+  {
+    "id": "synthetic-b-001",
+    "user_id": "00000000-0000-4000-8000-0000000000b1",
+    "base_model_id": "example.provider.model-x",
+    "name": "Kennisagent",
+    "params": {"system": "Beantwoord vragen op basis van de gekoppelde documenten."},
+    "meta": {
+      "description": "Synthetische agent met kennisbronnen.",
+      "capabilities": {"file_upload": true, "web_search": true, "citations": true},
+      "knowledge": [
+        {
+          "type": "file",
+          "id": "file-0001",
+          "url": "file-0001",
+          "name": "handboek-synthetisch.pdf",
+          "status": "uploaded",
+          "size": 12345,
+          "error": "",
+          "itemId": "item-0001",
+          "file": {
+            "id": "file-0001",
+            "filename": "handboek-synthetisch.pdf",
+            "data": {"content": "GEHEIME-INHOUD-MAG-NIET-IN-OUTPUT"},
+            "path": "/srv/uploads/file-0001_handboek.pdf",
+            "meta": {"name": "handboek-synthetisch.pdf", "content_type": "application/pdf", "size": 12345}
+          }
+        },
+        {
+          "type": "collection",
+          "id": "collection-0001",
+          "name": "Synthetische collectie",
+          "description": "Twee voorbeeldbestanden.",
+          "access_grants": [{"id": "g1", "principal_type": "group", "principal_id": "grp-1", "permission": "read"}],
+          "files": [
+            {"id": "cf-2", "meta": {"name": "b.docx", "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "size": 200, "data": {}}},
+            {"id": "cf-1", "meta": {"name": "a.txt", "content_type": "text/plain", "size": 100, "data": {}}}
+          ]
+        }
+      ],
+      "suggestion_prompts": null,
+      "tags": []
+    },
+    "access_grants": [
+      {"id": "ag-1", "principal_type": "group", "principal_id": "grp-1", "permission": "read", "resource_id": "synthetic-b-001", "resource_type": "model", "created_at": 1}
+    ],
+    "is_active": true,
+    "updated_at": 1700000000,
+    "created_at": 1690000000,
+    "user": {"id": "00000000-0000-4000-8000-0000000000b1", "name": "Test Eigenaar B", "role": "user", "email": "owner-b@example.invalid"},
+    "write_access": false
+  }
+]

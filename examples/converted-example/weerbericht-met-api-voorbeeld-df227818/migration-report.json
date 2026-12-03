@@ -1,0 +1,221 @@
+{
+  "report_schema_version": "1.0",
+  "source_agent_id": "voorbeeld-weerbericht-tool",
+  "source_agent_name": "Weerbericht met API (voorbeeld)",
+  "source_file": "example-agents.json[2]",
+  "conversion_timestamp": "2025-01-01T00:00:00Z",
+  "converter_version": "0.1.0",
+  "complexity": "C_INTEGRATIONS",
+  "deployment_readiness": "needs_manual_review",
+  "usage_filter_status": "not_applied",
+  "usage": null,
+  "mapped_fields": [
+    "id",
+    "name",
+    "meta.description",
+    "user_id",
+    "is_active",
+    "params.system",
+    "access_grants",
+    "meta.capabilities.code_interpreter",
+    "meta.builtinTools.knowledge",
+    "meta.builtinTools.memory"
+  ],
+  "transformed_fields": [
+    "user",
+    "created_at",
+    "updated_at",
+    "base_model_id",
+    "meta.capabilities.web_search",
+    "meta.suggestion_prompts[0]",
+    "meta.defaultFeatureIds[0]"
+  ],
+  "unsupported_fields": [
+    "write_access",
+    "meta.builtinTools.time",
+    "meta.profile_image_url"
+  ],
+  "requires_manual_review_fields": [
+    "params.temperature",
+    "meta.toolIds[0]",
+    "meta.actionIds[0]"
+  ],
+  "missing_fields": [],
+  "missing_required_fields": [],
+  "field_statuses": [
+    {
+      "field": "id",
+      "status": "mapped",
+      "target": "agent.json:source.agent_id",
+      "note": null
+    },
+    {
+      "field": "name",
+      "status": "mapped",
+      "target": "agent.json:copilot.name",
+      "note": null
+    },
+    {
+      "field": "meta.description",
+      "status": "mapped",
+      "target": "agent.json:copilot.description",
+      "note": null
+    },
+    {
+      "field": "user_id",
+      "status": "mapped",
+      "target": "agent.json:source.owner.id",
+      "note": null
+    },
+    {
+      "field": "user",
+      "status": "transformed",
+      "target": "agent.json:source.owner",
+      "note": "Owner name and ID kept; e-mail address and role are not copied (data minimisation)."
+    },
+    {
+      "field": "created_at",
+      "status": "transformed",
+      "target": "agent.json:source.created_at",
+      "note": "Epoch converted to ISO 8601 UTC."
+    },
+    {
+      "field": "updated_at",
+      "status": "transformed",
+      "target": "agent.json:source.updated_at",
+      "note": "Epoch converted to ISO 8601 UTC."
+    },
+    {
+      "field": "is_active",
+      "status": "mapped",
+      "target": "agent.json:source.is_active",
+      "note": null
+    },
+    {
+      "field": "write_access",
+      "status": "unsupported",
+      "target": null,
+      "note": "Permission of the exporting user; not migrated."
+    },
+    {
+      "field": "params.system",
+      "status": "mapped",
+      "target": "instructions.md",
+      "note": null
+    },
+    {
+      "field": "base_model_id",
+      "status": "transformed",
+      "target": "agent.json:compatibility.source_model",
+      "note": "Recorded for compatibility review; Copilot Studio uses its own model selection."
+    },
+    {
+      "field": "params.temperature",
+      "status": "requires_manual_review",
+      "target": "agent.json:compatibility.model_parameters.temperature",
+      "note": "Generation parameter is not migrated automatically."
+    },
+    {
+      "field": "access_grants",
+      "status": "mapped",
+      "target": null,
+      "note": "Not shared in MooreGPT."
+    },
+    {
+      "field": "meta.capabilities.code_interpreter",
+      "status": "mapped",
+      "target": null,
+      "note": "Disabled in MooreGPT; nothing to migrate."
+    },
+    {
+      "field": "meta.capabilities.web_search",
+      "status": "transformed",
+      "target": "agent.json:copilot.recommended_settings.web_search",
+      "note": "Enable web search in Copilot Studio (verify the setting name in the current UI)."
+    },
+    {
+      "field": "meta.builtinTools.knowledge",
+      "status": "mapped",
+      "target": null,
+      "note": "Disabled in MooreGPT; nothing to migrate."
+    },
+    {
+      "field": "meta.builtinTools.memory",
+      "status": "mapped",
+      "target": null,
+      "note": "Disabled in MooreGPT; nothing to migrate."
+    },
+    {
+      "field": "meta.builtinTools.time",
+      "status": "unsupported",
+      "target": "tools.json",
+      "note": "Open WebUI built-in tool; not migrated."
+    },
+    {
+      "field": "meta.suggestion_prompts[0]",
+      "status": "transformed",
+      "target": "conversation-starters.json[0]",
+      "note": "Title parts joined into one title."
+    },
+    {
+      "field": "meta.toolIds[0]",
+      "status": "requires_manual_review",
+      "target": "tools.json:tool:voorbeeld_weer_api",
+      "note": "Rebuild as a Power Platform connector, custom connector or agent flow; review authentication and data access first."
+    },
+    {
+      "field": "meta.actionIds[0]",
+      "status": "requires_manual_review",
+      "target": "tools.json:action:voorbeeld_exporteer_naar_pdf",
+      "note": "Open WebUI action function: determine its purpose and rebuild as a Copilot Studio tool/topic or drop it after review."
+    },
+    {
+      "field": "meta.defaultFeatureIds[0]",
+      "status": "transformed",
+      "target": "agent.json:compatibility.default_features",
+      "note": "Recorded for review; Copilot Studio has no per-chat default feature toggles."
+    },
+    {
+      "field": "meta.profile_image_url",
+      "status": "unsupported",
+      "target": null,
+      "note": "Default icon."
+    }
+  ],
+  "warnings": [
+    {
+      "code": "prompt_variables",
+      "message": "Instructions use Open WebUI prompt variables that Copilot Studio does not resolve: CURRENT_DATE.",
+      "field": "params.system"
+    }
+  ],
+  "errors": [],
+  "manual_actions": [
+    {
+      "field": "params.system",
+      "phase": "pre_deployment",
+      "action": "Rewrite the instructions without the Open WebUI variables CURRENT_DATE."
+    },
+    {
+      "field": "base_model_id",
+      "phase": "post_deployment",
+      "action": "Choose the model in Copilot Studio and compare answers with source model 'example.provider.general-model'."
+    },
+    {
+      "field": "params",
+      "phase": "post_deployment",
+      "action": "Check whether answers depend on the source generation parameters (temperature); they are not migrated automatically."
+    },
+    {
+      "field": "meta.toolIds[0]",
+      "phase": "pre_deployment",
+      "action": "Tool 'voorbeeld_weer_api': Rebuild as a Power Platform connector, custom connector or agent flow; review authentication and data access first."
+    },
+    {
+      "field": "meta.actionIds[0]",
+      "phase": "pre_deployment",
+      "action": "Action 'voorbeeld_exporteer_naar_pdf': Open WebUI action function: determine its purpose and rebuild as a Copilot Studio tool/topic or drop it after review."
+    }
+  ],
+  "recommended_next_step": "Complete 3 pre-deployment manual action(s) from migration-report.json, then deploy."
+}

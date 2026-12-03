@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "conversation_starters": [
+    {
+      "title": "Notulen maken",
+      "text": "Maak notulen van de volgende aantekeningen:"
+    },
+    {
+      "title": "Actiepunten",
+      "text": "Haal alle actiepunten met eigenaar uit deze tekst."
+    }
+  ]
+}

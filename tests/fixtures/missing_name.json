@@ -1,0 +1,16 @@
+[
+  {
+    "id": "synthetic-missing-name",
+    "user_id": "00000000-0000-4000-8000-0000000000d1",
+    "base_model_id": "example.provider.model-x",
+    "name": "   ",
+    "params": {"system": "Instructies zonder naam."},
+    "meta": {"description": "Agent zonder naam.", "tags": []},
+    "access_grants": [],
+    "is_active": true,
+    "updated_at": 1700000000,
+    "created_at": 1690000000,
+    "user": null,
+    "write_access": true
+  }
+]

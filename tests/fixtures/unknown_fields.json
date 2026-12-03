@@ -1,0 +1,17 @@
+[
+  {
+    "id": "synthetic-unknown-fields",
+    "user_id": "00000000-0000-4000-8000-0000000000f1",
+    "base_model_id": "example.provider.model-x",
+    "name": "Agent met onbekende velden",
+    "params": {"system": "Instructies.", "mystery_param": 1},
+    "meta": {"description": "Bevat onbekende velden.", "tags": [], "futureFeature": {"enabled": true}},
+    "access_grants": [],
+    "is_active": true,
+    "updated_at": 1700000000,
+    "created_at": 1690000000,
+    "user": {"id": "00000000-0000-4000-8000-0000000000f1", "name": "Test Eigenaar F", "role": "user", "email": "owner-f@example.invalid"},
+    "write_access": true,
+    "workspace_flow": "unknown-top-level-field"
+  }
+]

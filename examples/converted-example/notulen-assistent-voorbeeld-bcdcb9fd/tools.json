@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "tools": [
+    {
+      "kind": "capability",
+      "source_id": "citations",
+      "enabled": true,
+      "status": "unsupported",
+      "copilot_recommendation": "Open WebUI UI behaviour; no setting migrated."
+    },
+    {
+      "kind": "capability",
+      "source_id": "file_upload",
+      "enabled": true,
+      "status": "transformed",
+      "copilot_recommendation": "Enable user file uploads in Copilot Studio (verify the setting name in the current UI)."
+    },
+    {
+      "kind": "capability",
+      "source_id": "status_updates",
+      "enabled": true,
+      "status": "unsupported",
+      "copilot_recommendation": "Open WebUI UI behaviour; no setting migrated."
+    }
+  ]
+}

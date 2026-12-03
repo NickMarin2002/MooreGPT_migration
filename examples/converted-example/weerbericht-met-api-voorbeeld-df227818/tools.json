@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "tools": [
+    {
+      "kind": "capability",
+      "source_id": "web_search",
+      "enabled": true,
+      "status": "transformed",
+      "copilot_recommendation": "Enable web search in Copilot Studio (verify the setting name in the current UI)."
+    },
+    {
+      "kind": "builtin_tool",
+      "source_id": "time",
+      "enabled": true,
+      "status": "unsupported",
+      "copilot_recommendation": "Open WebUI built-in tool; not migrated."
+    },
+    {
+      "kind": "tool",
+      "source_id": "voorbeeld_weer_api",
+      "enabled": true,
+      "status": "requires_manual_review",
+      "copilot_recommendation": "Rebuild as a Power Platform connector, custom connector or agent flow; review authentication and data access first."
+    },
+    {
+      "kind": "action",
+      "source_id": "voorbeeld_exporteer_naar_pdf",
+      "enabled": true,
+      "status": "requires_manual_review",
+      "copilot_recommendation": "Open WebUI action function: determine its purpose and rebuild as a Copilot Studio tool/topic or drop it after review."
+    }
+  ]
+}

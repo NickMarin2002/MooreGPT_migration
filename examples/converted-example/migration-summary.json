@@ -1,0 +1,81 @@
+{
+  "report_schema_version": "1.0",
+  "converter_version": "0.1.0",
+  "conversion_timestamp": "2025-01-01T00:00:00Z",
+  "totals": {
+    "converted": 3,
+    "excluded": 0,
+    "invalid_inputs": 0,
+    "by_readiness": {
+      "needs_manual_review": 2,
+      "ready": 1
+    }
+  },
+  "agents": [
+    {
+      "Agent ID": "voorbeeld-beleidsvraagbaak",
+      "Agentnaam": "Beleidsvraagbaak (voorbeeld)",
+      "Eigenaar": "Voorbeeld Eigenaar",
+      "Prioriteit": "P3",
+      "Actief laatste 30d?": "Nee",
+      "Instructions beschikbaar?": "Ja",
+      "Knowledge-bronnen": 2,
+      "Tools / integraties": "",
+      "Complexiteit": "B_KNOWLEDGE",
+      "Migratiestatus": "converted_manual_actions_required",
+      "Blokkade / notities": "2 handmatige actie(s) vóór deployment",
+      "Volgende actie": "Complete 2 pre-deployment manual action(s) from migration-report.json, then deploy.",
+      "deployment_readiness": "needs_manual_review",
+      "usage_filter_status": "not_applied",
+      "output_folder": "beleidsvraagbaak-voorbeeld-456ef8d3",
+      "warnings": 0,
+      "errors": 0,
+      "manual_actions": 4,
+      "source_file": "example-agents.json[1]"
+    },
+    {
+      "Agent ID": "voorbeeld-notulen-assistent",
+      "Agentnaam": "Notulen-assistent (voorbeeld)",
+      "Eigenaar": "Voorbeeld Eigenaar",
+      "Prioriteit": "P1",
+      "Actief laatste 30d?": "Ja",
+      "Instructions beschikbaar?": "Ja",
+      "Knowledge-bronnen": 0,
+      "Tools / integraties": "",
+      "Complexiteit": "A_SIMPLE",
+      "Migratiestatus": "converted_ready_for_deployment",
+      "Blokkade / notities": "",
+      "Volgende actie": "Deploy via a deployment adapter, then run the test cases and validate with the owner.",
+      "deployment_readiness": "ready",
+      "usage_filter_status": "not_applied",
+      "output_folder": "notulen-assistent-voorbeeld-bcdcb9fd",
+      "warnings": 0,
+      "errors": 0,
+      "manual_actions": 1,
+      "source_file": "example-agents.json[0]"
+    },
+    {
+      "Agent ID": "voorbeeld-weerbericht-tool",
+      "Agentnaam": "Weerbericht met API (voorbeeld)",
+      "Eigenaar": "Voorbeeld Eigenaar",
+      "Prioriteit": "",
+      "Actief laatste 30d?": "",
+      "Instructions beschikbaar?": "Ja",
+      "Knowledge-bronnen": 0,
+      "Tools / integraties": "voorbeeld_weer_api, voorbeeld_exporteer_naar_pdf",
+      "Complexiteit": "C_INTEGRATIONS",
+      "Migratiestatus": "converted_manual_actions_required",
+      "Blokkade / notities": "3 handmatige actie(s) vóór deployment",
+      "Volgende actie": "Complete 3 pre-deployment manual action(s) from migration-report.json, then deploy.",
+      "deployment_readiness": "needs_manual_review",
+      "usage_filter_status": "not_applied",
+      "output_folder": "weerbericht-met-api-voorbeeld-df227818",
+      "warnings": 1,
+      "errors": 0,
+      "manual_actions": 5,
+      "source_file": "example-agents.json[2]"
+    }
+  ],
+  "excluded": [],
+  "invalid_inputs": []
+}

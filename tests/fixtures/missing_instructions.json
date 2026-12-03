@@ -1,0 +1,16 @@
+[
+  {
+    "id": "synthetic-missing-instructions",
+    "user_id": "00000000-0000-4000-8000-0000000000e1",
+    "base_model_id": "example.provider.model-x",
+    "name": "Agent zonder instructies",
+    "params": {},
+    "meta": {"description": "Geen system prompt.", "tags": []},
+    "access_grants": [],
+    "is_active": true,
+    "updated_at": 1700000000,
+    "created_at": 1690000000,
+    "user": {"id": "00000000-0000-4000-8000-0000000000e1", "name": "Test Eigenaar E", "role": "user", "email": "owner-e@example.invalid"},
+    "write_access": true
+  }
+]

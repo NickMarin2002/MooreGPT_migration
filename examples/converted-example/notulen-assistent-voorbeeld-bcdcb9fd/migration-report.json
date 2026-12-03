@@ -1,0 +1,200 @@
+{
+  "report_schema_version": "1.0",
+  "source_agent_id": "voorbeeld-notulen-assistent",
+  "source_agent_name": "Notulen-assistent (voorbeeld)",
+  "source_file": "example-agents.json[0]",
+  "conversion_timestamp": "2025-01-01T00:00:00Z",
+  "converter_version": "0.1.0",
+  "complexity": "A_SIMPLE",
+  "deployment_readiness": "ready",
+  "usage_filter_status": "not_applied",
+  "usage": {
+    "active_30d": true,
+    "priority": "P1",
+    "runs_30d": 42,
+    "days_since_use": 3,
+    "last_used": "2024-12-20"
+  },
+  "mapped_fields": [
+    "id",
+    "name",
+    "meta.description",
+    "user_id",
+    "is_active",
+    "params.system",
+    "access_grants",
+    "meta.capabilities.code_interpreter",
+    "meta.capabilities.image_generation",
+    "meta.capabilities.vision",
+    "meta.capabilities.web_search",
+    "meta.tags[0]"
+  ],
+  "transformed_fields": [
+    "user",
+    "created_at",
+    "updated_at",
+    "base_model_id",
+    "meta.capabilities.file_upload",
+    "meta.suggestion_prompts[0]",
+    "meta.suggestion_prompts[1]"
+  ],
+  "unsupported_fields": [
+    "write_access",
+    "meta.capabilities.citations",
+    "meta.capabilities.status_updates",
+    "meta.profile_image_url"
+  ],
+  "requires_manual_review_fields": [],
+  "missing_fields": [],
+  "missing_required_fields": [],
+  "field_statuses": [
+    {
+      "field": "id",
+      "status": "mapped",
+      "target": "agent.json:source.agent_id",
+      "note": null
+    },
+    {
+      "field": "name",
+      "status": "mapped",
+      "target": "agent.json:copilot.name",
+      "note": null
+    },
+    {
+      "field": "meta.description",
+      "status": "mapped",
+      "target": "agent.json:copilot.description",
+      "note": null
+    },
+    {
+      "field": "user_id",
+      "status": "mapped",
+      "target": "agent.json:source.owner.id",
+      "note": null
+    },
+    {
+      "field": "user",
+      "status": "transformed",
+      "target": "agent.json:source.owner",
+      "note": "Owner name and ID kept; e-mail address and role are not copied (data minimisation)."
+    },
+    {
+      "field": "created_at",
+      "status": "transformed",
+      "target": "agent.json:source.created_at",
+      "note": "Epoch converted to ISO 8601 UTC."
+    },
+    {
+      "field": "updated_at",
+      "status": "transformed",
+      "target": "agent.json:source.updated_at",
+      "note": "Epoch converted to ISO 8601 UTC."
+    },
+    {
+      "field": "is_active",
+      "status": "mapped",
+      "target": "agent.json:source.is_active",
+      "note": null
+    },
+    {
+      "field": "write_access",
+      "status": "unsupported",
+      "target": null,
+      "note": "Permission of the exporting user; not migrated."
+    },
+    {
+      "field": "params.system",
+      "status": "mapped",
+      "target": "instructions.md",
+      "note": null
+    },
+    {
+      "field": "base_model_id",
+      "status": "transformed",
+      "target": "agent.json:compatibility.source_model",
+      "note": "Recorded for compatibility review; Copilot Studio uses its own model selection."
+    },
+    {
+      "field": "access_grants",
+      "status": "mapped",
+      "target": null,
+      "note": "Not shared in MooreGPT."
+    },
+    {
+      "field": "meta.capabilities.citations",
+      "status": "unsupported",
+      "target": "tools.json",
+      "note": "Open WebUI UI behaviour; no setting migrated."
+    },
+    {
+      "field": "meta.capabilities.code_interpreter",
+      "status": "mapped",
+      "target": null,
+      "note": "Disabled in MooreGPT; nothing to migrate."
+    },
+    {
+      "field": "meta.capabilities.file_upload",
+      "status": "transformed",
+      "target": "agent.json:copilot.recommended_settings.file_uploads",
+      "note": "Enable user file uploads in Copilot Studio (verify the setting name in the current UI)."
+    },
+    {
+      "field": "meta.capabilities.image_generation",
+      "status": "mapped",
+      "target": null,
+      "note": "Disabled in MooreGPT; nothing to migrate."
+    },
+    {
+      "field": "meta.capabilities.status_updates",
+      "status": "unsupported",
+      "target": "tools.json",
+      "note": "Open WebUI UI behaviour; no setting migrated."
+    },
+    {
+      "field": "meta.capabilities.vision",
+      "status": "mapped",
+      "target": null,
+      "note": "Disabled in MooreGPT; nothing to migrate."
+    },
+    {
+      "field": "meta.capabilities.web_search",
+      "status": "mapped",
+      "target": null,
+      "note": "Disabled in MooreGPT; nothing to migrate."
+    },
+    {
+      "field": "meta.suggestion_prompts[0]",
+      "status": "transformed",
+      "target": "conversation-starters.json[0]",
+      "note": "Title parts joined into one title."
+    },
+    {
+      "field": "meta.suggestion_prompts[1]",
+      "status": "transformed",
+      "target": "conversation-starters.json[1]",
+      "note": "Title parts joined into one title."
+    },
+    {
+      "field": "meta.tags[0]",
+      "status": "mapped",
+      "target": "agent.json:metadata.tags",
+      "note": null
+    },
+    {
+      "field": "meta.profile_image_url",
+      "status": "unsupported",
+      "target": null,
+      "note": "Default icon."
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "manual_actions": [
+    {
+      "field": "base_model_id",
+      "phase": "post_deployment",
+      "action": "Choose the model in Copilot Studio and compare answers with source model 'example.provider.general-model'."
+    }
+  ],
+  "recommended_next_step": "Deploy via a deployment adapter, then run the test cases and validate with the owner."
+}

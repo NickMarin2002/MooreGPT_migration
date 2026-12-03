@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "kind": "file",
+      "source_id": "voorbeeld-file-1",
+      "name": "voorbeeld-thuiswerkbeleid.pdf",
+      "description": null,
+      "url": null,
+      "source_status": "uploaded",
+      "files": [
+        {
+          "source_id": "voorbeeld-file-1",
+          "name": "voorbeeld-thuiswerkbeleid.pdf",
+          "content_type": "application/pdf",
+          "size_bytes": 48213
+        }
+      ],
+      "shared_with_principals": 0,
+      "migration_action": "requires_manual_review"
+    },
+    {
+      "kind": "collection",
+      "source_id": "voorbeeld-collectie-1",
+      "name": "Voorbeeld HR-collectie",
+      "description": "Synthetische HR-documenten.",
+      "url": null,
+      "source_status": null,
+      "files": [
+        {
+          "source_id": "voorbeeld-cf-2",
+          "name": "declaratiebeleid.pdf",
+          "content_type": "application/pdf",
+          "size_bytes": 30720
+        },
+        {
+          "source_id": "voorbeeld-cf-1",
+          "name": "verlofregeling.docx",
+          "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "size_bytes": 20480
+        }
+      ],
+      "shared_with_principals": 0,
+      "migration_action": "requires_manual_review"
+    }
+  ],
+  "websites": [],
+  "sharepoint": []
+}

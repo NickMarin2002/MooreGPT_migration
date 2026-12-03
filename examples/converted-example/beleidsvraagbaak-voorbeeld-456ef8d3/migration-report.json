@@ -1,0 +1,189 @@
+{
+  "report_schema_version": "1.0",
+  "source_agent_id": "voorbeeld-beleidsvraagbaak",
+  "source_agent_name": "Beleidsvraagbaak (voorbeeld)",
+  "source_file": "example-agents.json[1]",
+  "conversion_timestamp": "2025-01-01T00:00:00Z",
+  "converter_version": "0.1.0",
+  "complexity": "B_KNOWLEDGE",
+  "deployment_readiness": "needs_manual_review",
+  "usage_filter_status": "not_applied",
+  "usage": {
+    "active_30d": false,
+    "priority": "P3",
+    "runs_30d": 0,
+    "days_since_use": 83,
+    "last_used": "2024-10-01"
+  },
+  "mapped_fields": [
+    "id",
+    "name",
+    "meta.description",
+    "user_id",
+    "is_active",
+    "params.system",
+    "meta.capabilities.file_upload",
+    "meta.capabilities.web_search"
+  ],
+  "transformed_fields": [
+    "user",
+    "created_at",
+    "updated_at",
+    "base_model_id"
+  ],
+  "unsupported_fields": [
+    "write_access",
+    "meta.capabilities.citations",
+    "meta.profile_image_url"
+  ],
+  "requires_manual_review_fields": [
+    "access_grants",
+    "meta.knowledge[0]",
+    "meta.knowledge[1]"
+  ],
+  "missing_fields": [
+    "meta.suggestion_prompts"
+  ],
+  "missing_required_fields": [],
+  "field_statuses": [
+    {
+      "field": "id",
+      "status": "mapped",
+      "target": "agent.json:source.agent_id",
+      "note": null
+    },
+    {
+      "field": "name",
+      "status": "mapped",
+      "target": "agent.json:copilot.name",
+      "note": null
+    },
+    {
+      "field": "meta.description",
+      "status": "mapped",
+      "target": "agent.json:copilot.description",
+      "note": null
+    },
+    {
+      "field": "user_id",
+      "status": "mapped",
+      "target": "agent.json:source.owner.id",
+      "note": null
+    },
+    {
+      "field": "user",
+      "status": "transformed",
+      "target": "agent.json:source.owner",
+      "note": "Owner name and ID kept; e-mail address and role are not copied (data minimisation)."
+    },
+    {
+      "field": "created_at",
+      "status": "transformed",
+      "target": "agent.json:source.created_at",
+      "note": "Epoch converted to ISO 8601 UTC."
+    },
+    {
+      "field": "updated_at",
+      "status": "transformed",
+      "target": "agent.json:source.updated_at",
+      "note": "Epoch converted to ISO 8601 UTC."
+    },
+    {
+      "field": "is_active",
+      "status": "mapped",
+      "target": "agent.json:source.is_active",
+      "note": null
+    },
+    {
+      "field": "write_access",
+      "status": "unsupported",
+      "target": null,
+      "note": "Permission of the exporting user; not migrated."
+    },
+    {
+      "field": "params.system",
+      "status": "mapped",
+      "target": "instructions.md",
+      "note": null
+    },
+    {
+      "field": "base_model_id",
+      "status": "transformed",
+      "target": "agent.json:compatibility.source_model",
+      "note": "Recorded for compatibility review; Copilot Studio uses its own model selection."
+    },
+    {
+      "field": "access_grants",
+      "status": "requires_manual_review",
+      "target": "agent.json:source.sharing_principals",
+      "note": "Principal IDs are not copied; only counts per principal type."
+    },
+    {
+      "field": "meta.capabilities.citations",
+      "status": "unsupported",
+      "target": "tools.json",
+      "note": "Open WebUI UI behaviour; no setting migrated."
+    },
+    {
+      "field": "meta.capabilities.file_upload",
+      "status": "mapped",
+      "target": null,
+      "note": "Disabled in MooreGPT; nothing to migrate."
+    },
+    {
+      "field": "meta.capabilities.web_search",
+      "status": "mapped",
+      "target": null,
+      "note": "Disabled in MooreGPT; nothing to migrate."
+    },
+    {
+      "field": "meta.knowledge[0]",
+      "status": "requires_manual_review",
+      "target": "knowledge.json:sources[0]",
+      "note": "Knowledge source of kind 'file'."
+    },
+    {
+      "field": "meta.knowledge[1]",
+      "status": "requires_manual_review",
+      "target": "knowledge.json:sources[1]",
+      "note": "Knowledge source of kind 'collection'."
+    },
+    {
+      "field": "meta.suggestion_prompts",
+      "status": "missing",
+      "target": "conversation-starters.json",
+      "note": null
+    },
+    {
+      "field": "meta.profile_image_url",
+      "status": "unsupported",
+      "target": null,
+      "note": "Default icon."
+    }
+  ],
+  "warnings": [],
+  "errors": [],
+  "manual_actions": [
+    {
+      "field": "base_model_id",
+      "phase": "post_deployment",
+      "action": "Choose the model in Copilot Studio and compare answers with source model 'example.provider.general-model'."
+    },
+    {
+      "field": "access_grants",
+      "phase": "post_deployment",
+      "action": "Share the Copilot agent again with the intended audience (MooreGPT: 1 group)."
+    },
+    {
+      "field": "meta.knowledge[0]",
+      "phase": "pre_deployment",
+      "action": "Upload or link file 'voorbeeld-thuiswerkbeleid.pdf' as Copilot Studio knowledge (file content is not in the export)."
+    },
+    {
+      "field": "meta.knowledge[1]",
+      "phase": "pre_deployment",
+      "action": "Recreate knowledge collection 'Voorbeeld HR-collectie' (2 files), e.g. as a SharePoint library or uploaded files, and add it as knowledge."
+    }
+  ],
+  "recommended_next_step": "Complete 2 pre-deployment manual action(s) from migration-report.json, then deploy."
+}

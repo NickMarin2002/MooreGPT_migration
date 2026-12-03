@@ -13,11 +13,13 @@ class ExitCode(IntEnum):
     INVALID_INPUT = 2
     PARTIAL_MANUAL_ACTIONS = 3
     DEPLOYMENT_BLOCKED = 4
+    ARCHIVE_INCOMPLETE = 5  # archive count mismatch, write failure or checksum mismatch
 
 
 # Most severe first. Used to combine per-agent outcomes into one process exit code.
 _SEVERITY_ORDER: tuple[ExitCode, ...] = (
     ExitCode.GENERAL_ERROR,
+    ExitCode.ARCHIVE_INCOMPLETE,
     ExitCode.INVALID_INPUT,
     ExitCode.DEPLOYMENT_BLOCKED,
     ExitCode.PARTIAL_MANUAL_ACTIONS,

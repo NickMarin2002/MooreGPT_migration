@@ -12,6 +12,7 @@
     "active_30d": false,
     "priority": "P3",
     "runs_30d": 0,
+    "unique_users_30d": 0,
     "days_since_use": 83,
     "last_used": "2024-10-01"
   },

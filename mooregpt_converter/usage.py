@@ -20,6 +20,7 @@ from mooregpt_converter.parsing import InputError
 COL_AGENT_ID = "Agent ID"
 COL_LAST_USED = "Laatst gebruikt"
 COL_RUNS_30D = "Runs 30d"
+COL_UNIQUE_USERS_30D = "Unieke gebruikers 30d"
 COL_DAYS_SINCE = "Dagen sinds gebruik"
 COL_ACTIVE_30D = "Actief laatste 30d?"
 COL_PRIORITY = "Prioriteit"
@@ -87,6 +88,7 @@ def _usage_from_row(row: dict[str, str]) -> UsageInfo:
         runs_30d=runs,
         days_since_use=days,
         last_used=row.get(COL_LAST_USED, "").strip() or None,
+        unique_users_30d=_parse_int(row.get(COL_UNIQUE_USERS_30D, "")),
     )
 
 

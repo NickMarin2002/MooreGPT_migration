@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from mooregpt_converter import __version__
@@ -187,17 +188,25 @@ def summary_document(
     }
 
 
-def _excel_safe(value: Any) -> str:
+def excel_safe(value: Any) -> str:
     """Neutralise CSV formula injection when the summary is opened in Excel."""
     text = "" if value is None else str(value)
     return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
 
-def summary_csv(agents: list[ConvertedAgent]) -> str:
-    """Semicolon-separated CSV (Dutch Excel default) with one row per agent."""
+def excel_csv(columns: Sequence[str], rows: Iterable[Mapping[str, Any]]) -> str:
+    """Semicolon-separated CSV (Dutch Excel default) with formula-injection protection.
+
+    Write the result with encoding ``utf-8-sig`` so Excel detects UTF-8.
+    """
     buffer = io.StringIO()
-    writer = csv.DictWriter(buffer, fieldnames=SUMMARY_COLUMNS, delimiter=";", lineterminator="\n")
+    writer = csv.DictWriter(buffer, fieldnames=list(columns), delimiter=";", lineterminator="\n")
     writer.writeheader()
-    for agent in agents:
-        writer.writerow({key: _excel_safe(value) for key, value in summary_row(agent).items()})
+    for row in rows:
+        writer.writerow({key: excel_safe(row.get(key)) for key in columns})
     return buffer.getvalue()
+
+
+def summary_csv(agents: list[ConvertedAgent]) -> str:
+    """Semicolon-separated CSV with one row per agent."""
+    return excel_csv(SUMMARY_COLUMNS, (summary_row(agent) for agent in agents))

@@ -12,6 +12,7 @@
     "active_30d": true,
     "priority": "P1",
     "runs_30d": 42,
+    "unique_users_30d": 7,
     "days_since_use": 3,
     "last_used": "2024-12-20"
   },

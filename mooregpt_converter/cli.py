@@ -10,6 +10,13 @@ from pathlib import Path
 
 from mooregpt_converter import __version__
 from mooregpt_converter.archive import archive as archive_agents
+from mooregpt_converter.archive_validate import (
+    find_agent,
+    load_manifest,
+    load_original_record,
+    validate_archive,
+    verify_agent,
+)
 from mooregpt_converter.config import ConfigError, Settings
 from mooregpt_converter.deploy import (
     ADAPTERS,
@@ -22,7 +29,7 @@ from mooregpt_converter.deploy import (
 from mooregpt_converter.exit_codes import ExitCode, most_severe
 from mooregpt_converter.models import Complexity, Readiness
 from mooregpt_converter.parsing import SUPPORTED_FORMATS, InputError
-from mooregpt_converter.pipeline import RunOptions, RunResult, run
+from mooregpt_converter.pipeline import RunOptions, RunResult, conversion_timestamp, run, run_records
 from mooregpt_converter.usage import PRIORITIES, SelectionCriteria
 from mooregpt_converter.writer import OutputError
 
@@ -70,6 +77,19 @@ def build_parser() -> argparse.ArgumentParser:
     archive.add_argument("--usage-file", type=Path, help="CSV export of AgentMigratieTabel (usage columns).")
     archive.add_argument("--force", action="store_true", help="Replace a previous archive in --output.")
     archive.add_argument("--verbose", "-v", action="store_true", help="Debug logging (never logs prompt text).")
+
+    validate = sub.add_parser("validate-archive", help="Verify all checksums and counts of an archive.")
+    validate.add_argument("--archive", required=True, type=Path, help="Archive directory.")
+    validate.add_argument("--verbose", "-v", action="store_true", help="Debug logging.")
+
+    prepare = sub.add_parser("prepare-migration", help="Verify one archived agent and run the converter on it.")
+    prepare.add_argument("--archive", required=True, type=Path, help="Archive directory.")
+    prepare.add_argument("--agent-id", required=True, help="Agent ID (or noid-... archive key).")
+    prepare.add_argument("--output", required=True, type=Path, help="Converted output directory (outside the archive).")
+    prepare.add_argument("--usage-file", type=Path, help="CSV export of AgentMigratieTabel (usage/priority).")
+    prepare.add_argument("--dry-run", action="store_true", help="Convert and report, but write nothing.")
+    prepare.add_argument("--force", action="store_true", help="Overwrite existing output for this agent.")
+    prepare.add_argument("--verbose", "-v", action="store_true", help="Debug logging.")
     return parser
 
 
@@ -170,10 +190,44 @@ def cmd_archive(args: argparse.Namespace, settings: Settings) -> ExitCode:
     return result.exit_code
 
 
+def cmd_validate_archive(args: argparse.Namespace, settings: Settings) -> ExitCode:
+    check = validate_archive(args.archive)
+    for problem in check.problems:
+        print(f"problem              {problem}")
+    status = "OK" if check.ok else f"{len(check.problems)} problem(s)"
+    print(f"Checked {check.agents_checked} agent(s): {status}.")
+    return ExitCode.SUCCESS if check.ok else ExitCode.ARCHIVE_INCOMPLETE
+
+
+def cmd_prepare_migration(args: argparse.Namespace, settings: Settings) -> ExitCode:
+    if args.output.resolve().is_relative_to(args.archive.resolve()):
+        raise OutputError("Output directory must not be inside the archive")
+    row = find_agent(load_manifest(args.archive), args.agent_id)
+    problems = verify_agent(args.archive, row)
+    if problems:
+        for problem in problems:
+            print(f"problem              {problem}")
+        print("Archive verification failed; nothing was converted.")
+        return ExitCode.ARCHIVE_INCOMPLETE
+    record = load_original_record(args.archive, row)
+    options = RunOptions(
+        input_path=args.archive,
+        output_dir=args.output,
+        dry_run=args.dry_run,
+        force=args.force,
+        usage_file=args.usage_file,
+    )
+    result = run_records([record], [], options, settings, conversion_timestamp())
+    _print_convert_result(result, args.dry_run)
+    return result.exit_code
+
+
 COMMANDS = {
     "convert": cmd_convert,
     "deploy": cmd_deploy,
     "archive": cmd_archive,
+    "validate-archive": cmd_validate_archive,
+    "prepare-migration": cmd_prepare_migration,
 }
 
 

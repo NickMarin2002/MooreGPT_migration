@@ -8,6 +8,12 @@ getransformeerd en wat handmatig moet worden beoordeeld. Niets wordt stilzwijgen
 > De converter **deployt niets**. Deployment zit achter een aparte adapterlaag. Op dit moment
 > zijn er alleen een `noop`- en een `file`-adapter (zie [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
+Daarnaast is er een tweede pipeline: het **archiveren van álle agents**, ook inactieve agents en
+agents die niet worden gemigreerd. Het resultaat is een herstelbaar archief met checksums dat
+later naar één SharePoint-documentbibliotheek gaat. De commando's zijn `archive`,
+`validate-archive`, `prepare-migration` en `sharepoint-upload --dry-run`. Zie
+[docs/ARCHIVE.md](docs/ARCHIVE.md) en [docs/SHAREPOINT.md](docs/SHAREPOINT.md).
+
 ## Inhoud
 
 - [Architectuur](#architectuur)
@@ -39,8 +45,12 @@ usage.py          optionele usage-gegevens (CSV-export masterbestand) en selecti
 reporting.py      agent.json, knowledge.json, tools.json, rapporten, samenvatting
 writer.py         slugs, path-traversal-controle, --force-bescherming, deterministische output
 pipeline.py       orkestratie: parse → validate → map → select → classify → write
-cli.py            command-line interface (convert, deploy)
+cli.py            command-line interface (convert, deploy, archive, validate-archive, prepare-migration, sharepoint-upload)
 deploy/           adapterinterface + noop- en file-adapter (los van de converter)
+archive.py        archief van alle agents: originelen, varianten, normalized output, metadata, manifest
+checksums.py      SHA-256 en checksum.json
+archive_validate.py  controle achteraf (checksums, tellingen) en teruglezen voor prepare-migration
+sharepoint.py     uploadplan voor één documentbibliotheek (alleen dry-run)
 ```
 
 Datamodellen staan in `models.py` (dataclasses en enums). Omgevingsinstellingen staan in
@@ -225,8 +235,9 @@ een beeldmodel als bronmodel worden ze een pre-deployment-actie.
 | 2 | Ongeldige invoer (pad bestaat niet, kapotte JSON, record zonder ID, ongeldige instelling) |
 | 3 | Gedeeltelijk geslaagd: ten minste één agent heeft handmatige vervolgacties |
 | 4 | Ten minste één agent is `blocked` |
+| 5 | Archief onvolledig of beschadigd: telling klopt niet, schrijf- of checksumfout (alleen archiefcommando's, zie [docs/ARCHIVE.md](docs/ARCHIVE.md)) |
 
-Bij meerdere agents geldt de ernstigste code (1 > 2 > 4 > 3 > 0). Zonder `--strict` worden
+Bij meerdere agents geldt de ernstigste code (1 > 5 > 2 > 4 > 3 > 0). Zonder `--strict` worden
 geldige bestanden ook verwerkt als een ander bestand ongeldig is. De ongeldige invoer staat dan
 in `migration-summary.json`.
 
@@ -308,7 +319,7 @@ Kolommen uit de master zonder bron in de export worden niet gevuld:
 - **Geen secrets**: er staan geen tenant-ID's, environment-ID's, connection strings of
   credentials in de code. Instellingen lopen via environment variables (`.env.example`). De tool
   leest zelf geen `.env`-bestanden.
-- **Geen echte data in git**: `.gitignore` sluit `/exports/`, `/converted/`, `/output/`,
+- **Geen echte data in git**: `.gitignore` sluit `/exports/`, `/converted/`, `/output/`, `/archive/`,
   `/staging/` en `*.xlsx` uit. Tests en voorbeelden gebruiken uitsluitend synthetische data.
 
 ## Bekende beperkingen
@@ -319,9 +330,11 @@ Kolommen uit de master zonder bron in de export worden niet gevuld:
   worden geüpload of via SharePoint worden gekoppeld. `knowledge.json` is een manifest.
 - **Tools/actions/skills** zijn Open WebUI-functies (Python). Er is geen automatische vertaling
   naar connectors of flows. Elke integratie vraagt een ontwerpbeslissing.
-- **Limieten van Copilot Studio** zijn configureerbaar en niet hard gecodeerd. Het gaat om de
-  standaardwaarden voor de lengte van instructions (8000) en het aantal starters (6).
-  **Controleer de actuele limieten** in de Microsoft-documentatie.
+- **Limieten van Copilot Studio** zijn configureerbaar en niet hard gecodeerd:
+  - instructions: standaard 8000 tekens. Deze waarde staat in de officiële Microsoft-documentatie
+    (Copilot Studio "requirements-quotas");
+  - conversation starters: standaard 6. Deze limiet is **niet geverifieerd**: hij staat niet in de
+    Microsoft-documentatie die we hebben gevonden. Zie [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#limieten-van-copilot-studio).
 - **Instellingsnamen** in `recommended_settings` (`web_search`, `file_uploads`,
   `code_interpreter`) zijn neutrale namen. Controleer hoe ze in de huidige Copilot Studio-UI heten.
 - **Open WebUI prompt-variabelen** (`{{CURRENT_DATE}}` e.d.) worden gedetecteerd, niet automatisch herschreven.
@@ -351,3 +364,4 @@ Zie [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Samengevat:
    gebouwd als vaststaat welke stabiele, gedocumenteerde interface in de tenant beschikbaar is
    en welke rechten daarvoor nodig zijn.
 3. Browserautomatisering wordt niet gebruikt.
+4. Kandidaatroute: `pac copilot extract-template` / `pac copilot create` (nog niet gebouwd).

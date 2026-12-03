@@ -67,6 +67,7 @@ def test_counts_unique_agents_not_records(archived: tuple[Path, Path]) -> None:
     assert report["archived_agents"] == 4
     assert report["variants"] == 1
     assert report["identical_duplicate_records"] == 1
+    assert report["total_records"] == report["unique_agents"] + report["variants"] + 1
     assert report["failed"] == 0
     assert report["success"] is True
     assert report["archived_at"] == "2025-01-01T00:00:00Z"

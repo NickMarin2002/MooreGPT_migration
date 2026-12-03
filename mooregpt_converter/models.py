@@ -197,12 +197,14 @@ class UsageInfo:
     runs_30d: int | None
     days_since_use: int | None
     last_used: str | None
+    unique_users_30d: int | None = None
 
     def to_dict(self) -> JsonDict:
         return {
             "active_30d": self.active_30d,
             "priority": self.priority,
             "runs_30d": self.runs_30d,
+            "unique_users_30d": self.unique_users_30d,
             "days_since_use": self.days_since_use,
             "last_used": self.last_used,
         }

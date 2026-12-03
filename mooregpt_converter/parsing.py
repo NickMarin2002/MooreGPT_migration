@@ -49,25 +49,34 @@ def discover_input_files(input_path: Path) -> list[Path]:
     return files
 
 
-def read_json_file(path: Path, max_bytes: int) -> object:
-    """Read and parse one JSON file after size and content sniffing checks."""
+def read_bytes_checked(path: Path, max_bytes: int) -> bytes:
+    """Read a file's raw bytes (read-only) after the size checks."""
     size = path.stat().st_size
     if size > max_bytes:
         raise InputError(f"{path.name}: file is {size} bytes, limit is {max_bytes} bytes")
     if size == 0:
         raise InputError(f"{path.name}: file is empty")
-    raw = path.read_bytes()
+    return path.read_bytes()
+
+
+def parse_json_bytes(raw: bytes, name: str) -> object:
+    """Parse JSON bytes after content sniffing (UTF-8, starts with ``{`` or ``[``)."""
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
-        raise InputError(f"{path.name}: file is not valid UTF-8 ({exc.reason})") from exc
+        raise InputError(f"{name}: file is not valid UTF-8 ({exc.reason})") from exc
     stripped = text.lstrip()
     if not stripped or stripped[0] not in "[{":
-        raise InputError(f"{path.name}: content is not a JSON object or array")
+        raise InputError(f"{name}: content is not a JSON object or array")
     try:
         return json.loads(text)
     except json.JSONDecodeError as exc:
-        raise InputError(f"{path.name}: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}") from exc
+        raise InputError(f"{name}: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}") from exc
+
+
+def read_json_file(path: Path, max_bytes: int) -> object:
+    """Read and parse one JSON file after size and content sniffing checks."""
+    return parse_json_bytes(read_bytes_checked(path, max_bytes), path.name)
 
 
 def records_from_document(document: object, path: Path) -> list[SourceRecord]:

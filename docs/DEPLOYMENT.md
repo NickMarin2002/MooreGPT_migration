@@ -60,5 +60,40 @@ Exitcodes van `deploy`:
    `Copilot-agent / URL` van de master kan worden bijgewerkt.
 6. **Tests** tegen een niet-productie-environment. Unit-tests mocken de adapter.
 
+## Kandidaatroute: Power Platform CLI (`pac copilot`)
+
+De Power Platform CLI heeft commando's om een Copilot Studio-agent uit een template te maken.
+Dit is een **kandidaat** voor een echte adapter. Er is nog niets gebouwd.
+
+- `pac copilot extract-template`: haalt een template uit een bestaande agent. Daarmee maak je
+  eenmalig een basistemplate, bijvoorbeeld van een handmatig ingerichte voorbeeldagent.
+- `pac copilot create --templateFileName <bestand> --displayName <naam> --schemaName <schemanaam> --solution <solution>`:
+  maakt een nieuwe agent op basis van dat template in een solution.
+
+Mogelijke werkwijze voor een adapter:
+
+1. Lees per `ready`-agent `agent.json`, `instructions.md` en `conversation-starters.json`.
+2. Vul het template met die gegevens.
+3. Roep `pac copilot create` aan. Gebruik daarbij een stabiele `--schemaName`, afgeleid van de
+   bron-ID, zodat de route idempotent is.
+
+Nog te verifiëren:
+
+- welke velden van het template (instructions, starters, beschrijving) betrouwbaar te vullen zijn;
+- of de commando's als preview zijn gemarkeerd;
+- welke rechten en authenticatie (`pac auth`) in de tenant nodig zijn;
+- hoe bijwerken (in plaats van aanmaken) werkt.
+
+## Limieten van Copilot Studio
+
+- **Instructions: 8000 tekens.** Geverifieerd in de officiële Microsoft-documentatie (Copilot
+  Studio, "requirements-quotas"). Dit is de standaardwaarde van `MOOREGPT_MAX_INSTRUCTIONS_CHARS`.
+- **Conversation starters: 6. Niet geverifieerd.** Deze limiet staat niet in de
+  Microsoft-documentatie die we hebben gevonden. Hij is een aanname en is daarom configureerbaar
+  (`MOOREGPT_MAX_CONVERSATION_STARTERS`). Controleer hem in de Copilot Studio-UI voordat je erop
+  vertrouwt.
+
+## Adapters toevoegen
+
 Een nieuwe adapter wordt toegevoegd als klasse in `mooregpt_converter/deploy/`, geregistreerd in
 `ADAPTERS` en `cli._make_adapter`. De converter zelf hoeft daarvoor niet te worden aangepast.

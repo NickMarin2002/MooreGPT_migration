@@ -28,6 +28,13 @@ def _positive_int(env: Mapping[str, str], name: str, default: int) -> int:
     return value
 
 
+def _https_url(env: Mapping[str, str], name: str) -> str | None:
+    raw = env.get(name, "").strip().rstrip("/")
+    if raw and not raw.lower().startswith("https://"):
+        raise ConfigError(f"{name} must be an https:// URL")
+    return raw or None
+
+
 @dataclass(frozen=True)
 class Settings:
     """Runtime limits and deployment defaults."""
@@ -36,6 +43,9 @@ class Settings:
     max_instructions_chars: int = DEFAULT_MAX_INSTRUCTIONS_CHARS
     max_conversation_starters: int = DEFAULT_MAX_CONVERSATION_STARTERS
     deploy_adapter: str = "noop"
+    sharepoint_site_url: str | None = None
+    sharepoint_library: str | None = None
+    sharepoint_folder: str | None = None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -50,4 +60,7 @@ class Settings:
                 source, "MOOREGPT_MAX_CONVERSATION_STARTERS", DEFAULT_MAX_CONVERSATION_STARTERS
             ),
             deploy_adapter=source.get("COPILOT_DEPLOY_ADAPTER", "").strip() or "noop",
+            sharepoint_site_url=_https_url(source, "SHAREPOINT_SITE_URL"),
+            sharepoint_library=source.get("SHAREPOINT_LIBRARY", "").strip().strip("/") or None,
+            sharepoint_folder=source.get("SHAREPOINT_FOLDER", "").strip().strip("/") or None,
         )

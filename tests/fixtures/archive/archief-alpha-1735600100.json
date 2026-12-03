@@ -1,0 +1,49 @@
+[
+    {
+        "write_access": true,
+        "user": {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "name": "Test Eigenaar",
+            "role": "user",
+            "email": "owner@example.invalid"
+        },
+        "created_at": 1690000000,
+        "updated_at": 1700000100,
+        "is_active": true,
+        "access_grants": [],
+        "meta": {
+            "profile_image_url": "/static/favicon.png",
+            "description": "Een synthetische agent voor tests.",
+            "capabilities": {
+                "vision": true,
+                "file_upload": true,
+                "web_search": false,
+                "image_generation": true,
+                "code_interpreter": false,
+                "citations": true,
+                "status_updates": true
+            },
+            "suggestion_prompts": [
+                {
+                    "content": "Vat dit document samen.",
+                    "title": [
+                        "Samenvatten",
+                        "een document"
+                    ]
+                }
+            ],
+            "tags": [
+                {
+                    "name": "test"
+                }
+            ]
+        },
+        "params": {
+            "system": "Je bent een behulpzame assistent voor synthetische tests."
+        },
+        "name": "Archief Alpha",
+        "base_model_id": "example.provider.model-x",
+        "user_id": "00000000-0000-4000-8000-000000000001",
+        "id": "archief-alpha"
+    }
+]

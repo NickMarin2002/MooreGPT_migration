@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import shutil
 from pathlib import Path
 
@@ -10,7 +9,7 @@ import pytest
 
 from mooregpt_converter.cli import main
 from mooregpt_converter.writer import AGENT_FILES, make_slug
-from tests.conftest import FIXTURES, make_agent, read_json, write_json
+from tests.conftest import FIXTURES, make_agent, read_json, tree_hash, write_json
 
 
 def run_convert(*args: str | Path) -> int:
@@ -21,15 +20,6 @@ def only_agent_dir(output: Path) -> Path:
     dirs = [p for p in output.iterdir() if p.is_dir()]
     assert len(dirs) == 1
     return dirs[0]
-
-
-def tree_hash(root: Path) -> str:
-    digest = hashlib.sha256()
-    for path in sorted(root.rglob("*")):
-        if path.is_file():
-            digest.update(path.relative_to(root).as_posix().encode())
-            digest.update(path.read_bytes())
-    return digest.hexdigest()
 
 
 # --- happy paths ---------------------------------------------------------------------------------

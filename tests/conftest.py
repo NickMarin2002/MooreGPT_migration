@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -77,6 +78,16 @@ def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def tree_hash(root: Path) -> str:
+    """One SHA-256 over all relative paths and file contents below ``root``."""
+    digest = hashlib.sha256()
+    for path in sorted(root.rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(root).as_posix().encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
 @pytest.fixture(autouse=True)
 def _fixed_timestamp(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make every run deterministic and isolate tests from the developer's environment."""
@@ -86,5 +97,8 @@ def _fixed_timestamp(monkeypatch: pytest.MonkeyPatch) -> None:
         "MOOREGPT_MAX_INSTRUCTIONS_CHARS",
         "MOOREGPT_MAX_CONVERSATION_STARTERS",
         "COPILOT_DEPLOY_ADAPTER",
+        "SHAREPOINT_SITE_URL",
+        "SHAREPOINT_LIBRARY",
+        "SHAREPOINT_FOLDER",
     ):
         monkeypatch.delenv(name, raising=False)

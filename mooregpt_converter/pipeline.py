@@ -65,8 +65,9 @@ def _canonical(data: object) -> str:
     return json.dumps(data, sort_keys=True, ensure_ascii=False)
 
 
-def _updated_at(record: SourceRecord) -> float:
-    value = record.data.get("updated_at") if isinstance(record.data, dict) else None
+def updated_at_of(data: object) -> float:
+    """``updated_at`` of a raw agent record as a number (``-inf`` when absent or invalid)."""
+    value = data.get("updated_at") if isinstance(data, dict) else None
     return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else float("-inf")
 
 
@@ -79,7 +80,7 @@ def deduplicate(records: list[SourceRecord]) -> tuple[list[SourceRecord], dict[s
     notes: dict[str, str] = {}
     for agent_id in sorted(groups):
         group = groups[agent_id]
-        chosen = max(group, key=_updated_at)  # max() returns the first of equal maxima
+        chosen = max(group, key=lambda r: updated_at_of(r.data))  # max() returns the first of equal maxima
         kept.append(chosen)
         if len(group) > 1:
             identical = len({_canonical(r.data) for r in group}) == 1
@@ -140,10 +141,21 @@ def run(options: RunOptions, settings: Settings) -> RunResult:
     _check_paths(options)
     files = discover_input_files(options.input_path)
     parsed = parse_inputs(files, options.input_format, settings.max_input_bytes)
+    return run_records(parsed.records, parsed.invalid_files, options, settings, timestamp)
+
+
+def run_records(
+    records: list[SourceRecord],
+    invalid_files: list[tuple[str, str]],
+    options: RunOptions,
+    settings: Settings,
+    timestamp: str,
+) -> RunResult:
+    """Convert already-loaded records (used by ``convert`` and ``prepare-migration``)."""
     usage = load_usage_csv(options.usage_file, settings.max_input_bytes) if options.usage_file else None
 
-    agents, invalid_records = convert_records(parsed.records, settings, options.strict)
-    invalid = parsed.invalid_files + invalid_records
+    agents, invalid_records = convert_records(records, settings, options.strict)
+    invalid = invalid_files + invalid_records
     if options.strict and invalid:
         raise InputError(f"Strict mode: {len(invalid)} invalid input(s); nothing was written")
 

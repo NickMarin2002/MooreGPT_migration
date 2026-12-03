@@ -18,7 +18,9 @@ import json
 import logging
 import re
 import shutil
+import time
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -83,6 +85,12 @@ MANIFEST_COLUMNS: tuple[str, ...] = (
 _EXPORT_TIMESTAMP_RE = re.compile(r"-(\d{10,19})\.json$", re.IGNORECASE)
 
 
+def export_timestamp(filename: str) -> str | None:
+    """Export time from an Open WebUI file name (``models-export-<ms>.json``, ``<id>-<ms>.json``)."""
+    match = _EXPORT_TIMESTAMP_RE.search(filename)
+    return epoch_to_iso(int(match.group(1))) if match else None
+
+
 # --- data structures -----------------------------------------------------------------------------
 @dataclass(frozen=True)
 class SourceRef:
@@ -114,9 +122,7 @@ class SourceExport:
 
     @property
     def exported_at(self) -> str | None:
-        """Export time from the Open WebUI file name (``...-<epoch>.json``), if present."""
-        match = _EXPORT_TIMESTAMP_RE.search(self.name)
-        return epoch_to_iso(int(match.group(1))) if match else None
+        return export_timestamp(self.name)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -169,14 +175,31 @@ class ArchivedAgent:
     def variants(self) -> list[RecordVersion]:
         return self.versions[1:]
 
+    @property
+    def primary_source(self) -> SourceRef:
+        """Export file the primary record comes from.
+
+        When the identical primary record occurs in several exports (bulk and single), the newest
+        export by file-name timestamp wins; files without a timestamp rank last, ties keep the first.
+        """
+        return max(self.primary.refs, key=lambda ref: export_timestamp(ref.filename) or "")
+
 
 @dataclass
 class ArchiveResult:
-    """Outcome of one archive run."""
+    """Outcome of one archive run.
+
+    ``location`` is where the new archive ended up: the target when it was promoted, otherwise the
+    temporary folder next to it. ``backup`` is the renamed previous archive, if one was replaced.
+    """
 
     report: dict[str, Any]
     exit_code: ExitCode
     archived: list[ArchivedAgent]
+    promoted: bool
+    location: Path
+    backup: Path | None = None
+    validation_problems: list[str] = field(default_factory=list)
 
 
 # --- reading ---------------------------------------------------------------------------------------
@@ -244,9 +267,7 @@ def _mapping_data(agent: ArchivedAgent) -> dict[str, Any]:
 def normalize(agents: list[ArchivedAgent], settings: Settings, usage: dict[str, UsageInfo] | None) -> None:
     """Run the existing converter on every primary record and attach the result."""
     by_key = {agent.key: agent for agent in agents}
-    records = [
-        SourceRecord(_mapping_data(a), Path(a.primary.refs[0].filename), a.primary.refs[0].index) for a in agents
-    ]
+    records = [SourceRecord(_mapping_data(a), Path(a.primary_source.filename), a.primary_source.index) for a in agents]
     converted, invalid = convert_records(records, settings, strict=False)
     for location, reason in invalid:  # cannot happen: every record has a key; kept as a safeguard
         logger.warning("Could not normalise %s: %s", location, reason)
@@ -277,8 +298,11 @@ def _is_archive_entry(path: Path) -> bool:
     return path.is_dir() and (path / METADATA_FILE).is_file()
 
 
-def prepare_output(output_dir: Path, input_path: Path, force: bool) -> None:
-    """Refuse unsafe locations and existing archives (without ``force``); clear an old archive with it."""
+def check_output(output_dir: Path, input_path: Path, force: bool) -> bool:
+    """Refuse unsafe locations and existing archives without ``force``. Nothing is changed here.
+
+    Returns True when ``output_dir`` holds a previous archive that a successful run will replace.
+    """
     out = output_dir.resolve()
     inp = input_path.resolve()
     input_dir = inp if inp.is_dir() else inp.parent
@@ -289,19 +313,70 @@ def prepare_output(output_dir: Path, input_path: Path, force: bool) -> None:
     if out.exists() and not out.is_dir():
         raise OutputError(f"Output path exists and is not a directory: {output_dir}")
     entries = sorted(out.iterdir()) if out.exists() else []
-    if entries:
-        if not force:
-            raise OutputError(f"Archive directory {output_dir} is not empty; use --force to replace a previous archive")
-        unknown = [e.name for e in entries if not _is_archive_entry(e)]
-        if not (out / RUN_REPORT_FILE).is_file() or unknown:
-            shown = ", ".join(unknown[:5]) or "no archive-run-report.json"
-            raise OutputError(f"Refusing to replace {output_dir}: it is not a previous archive ({shown})")
-        for entry in entries:
-            if entry.is_dir():
-                shutil.rmtree(entry)
-            else:
-                entry.unlink()
-    out.mkdir(parents=True, exist_ok=True)
+    if not entries:
+        return False
+    if not force:
+        raise OutputError(f"Archive directory {output_dir} is not empty; use --force to replace a previous archive")
+    unknown = [e.name for e in entries if not _is_archive_entry(e)]
+    if not (out / RUN_REPORT_FILE).is_file() or unknown:
+        shown = ", ".join(unknown[:5]) or "no archive-run-report.json"
+        raise OutputError(f"Refusing to replace {output_dir}: it is not a previous archive ({shown})")
+    return True
+
+
+def sibling_path(target: Path, kind: str) -> Path:
+    """A new, unused path next to ``target``: ``<name>.<kind>-<UTC timestamp>``."""
+    stamp = datetime.now(tz=UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    base = target.with_name(f"{target.name}.{kind}-{stamp}")
+    candidate, counter = base, 1
+    while candidate.exists():
+        candidate = base.with_name(f"{base.name}-{counter}")
+        counter += 1
+    return candidate
+
+
+RENAME_ATTEMPTS = 8
+RENAME_FIRST_DELAY_SECONDS = 0.05
+
+
+def rename_with_retry(source: Path, destination: Path) -> None:
+    """Rename a folder, retrying briefly on PermissionError.
+
+    On Windows a virus scanner or the search indexer can hold a handle on freshly written files
+    for a moment, which makes a directory rename fail with "access denied".
+    """
+    delay = RENAME_FIRST_DELAY_SECONDS
+    for attempt in range(1, RENAME_ATTEMPTS + 1):
+        try:
+            source.rename(destination)
+            return
+        except PermissionError:
+            if attempt == RENAME_ATTEMPTS:
+                raise
+            logger.debug("Rename of %s refused (attempt %d); retrying", source.name, attempt)
+            time.sleep(delay)
+            delay *= 2
+
+
+def promote(staging: Path, target: Path, replace: bool) -> Path | None:
+    """Move the validated new archive into place. A replaced archive is renamed to ``.bak-*``, never deleted.
+
+    If the new archive cannot be moved into place, the previous archive is renamed back, so the
+    target never ends up missing.
+    """
+    backup = None
+    if replace:
+        backup = sibling_path(target, "bak")
+        rename_with_retry(target, backup)
+    elif target.exists():
+        target.rmdir()  # check_output() guaranteed it is empty
+    try:
+        rename_with_retry(staging, target)
+    except OSError:
+        if backup is not None:
+            rename_with_retry(backup, target)
+        raise
+    return backup
 
 
 # --- writing ---------------------------------------------------------------------------------------
@@ -337,7 +412,8 @@ def copy_source_exports(root: Path, exports: list[SourceExport]) -> list[dict[st
 def metadata_document(agent: ArchivedAgent, timestamp: str, exports: dict[str, SourceExport]) -> dict[str, Any]:
     """Content of ``metadata.json``."""
     item = agent.normalized
-    first = exports[agent.primary.refs[0].filename]
+    source = exports[agent.primary_source.filename]
+    exported_at = export_timestamp(source.name)
     usage = item.usage
     return {
         "archive_schema_version": ARCHIVE_SCHEMA_VERSION,
@@ -346,10 +422,12 @@ def metadata_document(agent: ArchivedAgent, timestamp: str, exports: dict[str, S
         "source_agent_id": agent.agent_id,
         "source_agent_name": item.name,
         "owner": item.owner_name,
-        "exported_at": first.exported_at,
+        "exported_at": exported_at,
+        "exported_at_source": "filename" if exported_at else None,
         "archived_at": timestamp,
         "converter_version": __version__,
-        "source_format": f"{SOURCE_FORMAT} ({first.shape})",
+        "source_format": f"{SOURCE_FORMAT} ({source.shape})",
+        "primary_source": agent.primary_source.to_dict(),
         "source_files": [ref.to_dict() for ref in agent.primary.refs],
         "variants": len(agent.variants),
         "is_active": item.is_active,
@@ -379,6 +457,7 @@ def source_reference_document(agent: ArchivedAgent) -> dict[str, Any]:
 
     return {
         "archive_key": agent.key,
+        "primary_source": agent.primary_source.to_dict(),
         "primary": entry(agent.primary, RECORD_FILE),
         "variants": [entry(v, f"{VARIANTS_DIR}/{_variant_name(v)}") for v in agent.variants],
     }
@@ -421,7 +500,7 @@ def write_agent_folder(root: Path, agent: ArchivedAgent, timestamp: str, exports
 def manifest_row(agent: ArchivedAgent, timestamp: str) -> dict[str, Any]:
     item = agent.normalized
     usage = item.usage
-    first = agent.primary.refs[0]
+    first = agent.primary_source
     return {
         "agent_id": agent.agent_id or "",
         "archive_key": agent.key,
@@ -504,18 +583,10 @@ def run_report(
 
 
 # --- orchestration ---------------------------------------------------------------------------------
-def archive(
-    input_path: Path, output_dir: Path, settings: Settings, usage_file: Path | None = None, force: bool = False
-) -> ArchiveResult:
-    """Archive every agent from the export(s) at ``input_path`` into ``output_dir``."""
-    timestamp = conversion_timestamp()
-    files = discover_input_files(input_path)
-    exports = [load_source_export(path, settings.max_input_bytes) for path in files]
-    usage = load_usage_csv(usage_file, settings.max_input_bytes) if usage_file else None
-    agents = group_records(exports)
-    normalize(agents, settings, usage)
-    prepare_output(output_dir, input_path, force)
-
+def write_archive(
+    root: Path, exports: list[SourceExport], agents: list[ArchivedAgent], timestamp: str
+) -> tuple[dict[str, Any], list[ArchivedAgent], list[ExitCode]]:
+    """Write a complete archive into the empty folder ``root``. Returns (run report, archived, exit codes)."""
     failures = [
         {"kind": "source_export", "name": e.name, "reason": e.error or "unreadable"}
         for e in exports
@@ -523,12 +594,12 @@ def archive(
     ]
     for item in failures:
         logger.error("Unreadable export %s: %s", item["name"], item["reason"])
-    failures += copy_source_exports(output_dir, exports)
+    failures += copy_source_exports(root, exports)
     by_name = {export.name: export for export in exports}
     archived: list[ArchivedAgent] = []
     for agent in agents:
         try:
-            write_agent_folder(output_dir, agent, timestamp, by_name)
+            write_agent_folder(root, agent, timestamp, by_name)
         except (OSError, OutputError) as exc:
             logger.error("Failed to archive %s: %s", agent.key, exc)
             failures.append({"kind": "agent", "name": agent.key, "reason": str(exc)})
@@ -543,11 +614,11 @@ def archive(
         "agent_count": len(rows),
         "agents": rows,
     }
-    _write_text(safe_child(output_dir, MANIFEST_JSON), dump_json(manifest))
+    _write_text(safe_child(root, MANIFEST_JSON), dump_json(manifest))
     csv_text = reporting.excel_csv(MANIFEST_COLUMNS, rows)
-    _write_bytes(safe_child(output_dir, MANIFEST_CSV), b"\xef\xbb\xbf" + csv_text.encode("utf-8"))
+    _write_bytes(safe_child(root, MANIFEST_CSV), b"\xef\xbb\xbf" + csv_text.encode("utf-8"))
     report = run_report(exports, agents, archived, failures, timestamp)
-    _write_text(safe_child(output_dir, RUN_REPORT_FILE), dump_json(report))
+    _write_text(safe_child(root, RUN_REPORT_FILE), dump_json(report))
 
     codes = [ExitCode.INVALID_INPUT] if any(f["kind"] == "source_export" for f in failures) else []
     if len(archived) != len(agents) or any(f["kind"] != "source_export" for f in failures):
@@ -559,4 +630,42 @@ def archive(
         report["total_records"],
         len(failures),
     )
-    return ArchiveResult(report, most_severe(codes), archived)
+    return report, archived, codes
+
+
+def archive(
+    input_path: Path, output_dir: Path, settings: Settings, usage_file: Path | None = None, force: bool = False
+) -> ArchiveResult:
+    """Archive every agent from the export(s) at ``input_path`` into ``output_dir``.
+
+    The archive is built in ``<output>.tmp-<timestamp>`` next to the target and checked with
+    ``validate-archive``. A previous archive is only replaced (renamed to ``<output>.bak-<timestamp>``)
+    when that check passes; otherwise it stays untouched and the new folder is not promoted.
+    """
+    # Imported here: archive_validate imports this module's layout constants.
+    from mooregpt_converter.archive_validate import validate_archive
+
+    timestamp = conversion_timestamp()
+    files = discover_input_files(input_path)
+    exports = [load_source_export(path, settings.max_input_bytes) for path in files]
+    usage = load_usage_csv(usage_file, settings.max_input_bytes) if usage_file else None
+    agents = group_records(exports)
+    normalize(agents, settings, usage)
+    replace = check_output(output_dir, input_path, force)
+
+    target = output_dir.resolve()
+    staging = sibling_path(target, "tmp")
+    staging.parent.mkdir(parents=True, exist_ok=True)
+    staging.mkdir()
+    report, archived, codes = write_archive(staging, exports, agents, timestamp)
+
+    problems = validate_archive(staging).problems
+    if problems and not codes:
+        codes.append(ExitCode.ARCHIVE_INCOMPLETE)
+    if replace and problems:
+        logger.error("New archive failed validation; previous archive left unchanged. New archive: %s", staging)
+        return ArchiveResult(report, most_severe(codes), archived, False, staging, None, problems)
+    backup = promote(staging, target, replace)
+    if backup is not None:
+        logger.info("Previous archive kept as %s", backup)
+    return ArchiveResult(report, most_severe(codes), archived, True, target, backup, problems)

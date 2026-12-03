@@ -144,5 +144,5 @@ def load_original_record(archive_dir: Path, row: dict[str, Any]) -> SourceRecord
     """The primary original record of an agent, with its first source location."""
     original = safe_child(_agent_folder(archive_dir, row), ORIGINAL_DIR)
     data = json.loads((original / RECORD_FILE).read_bytes().decode("utf-8"))
-    first = _read_json(original / SOURCE_REF_FILE)["primary"]["sources"][0]
+    first = _read_json(original / SOURCE_REF_FILE)["primary_source"]
     return SourceRecord(data, Path(str(first["filename"])), int(first["index"]))

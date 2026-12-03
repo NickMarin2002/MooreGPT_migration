@@ -57,6 +57,15 @@ archive/
   en een afsluitende newline. Hetzelfde record in een bulkexport en in een single-export
   (andere opmaak of sleutelvolgorde) levert dus dezelfde hash op. De byte-identieke bron staat
   altijd in `_source-exports/`.
+- **Primaire bron.** Het primaire record is de versie met de nieuwste `updated_at`. Staat
+  precies dat record in meerdere exports (bulk én single), dan is de primaire bron de export met
+  de nieuwste tijdstempel in de bestandsnaam. Exports zonder tijdstempel komen achteraan; bij
+  gelijke stand wint het eerste bestand in naamvolgorde. Deze primaire bron wordt gebruikt voor:
+  - `exported_at`;
+  - `source_filename` en `source_sha256` in het manifest;
+  - `prepare-migration`.
+
+  Alle vindplaatsen blijven vastgelegd in `original/source.json` en in `metadata.json` (`source_files`).
 - **Records zonder ID** worden voor `normalized/` gemapt met de gegenereerde sleutel als ID. Dat
   gebeurt op een kopie: `original/record.json` blijft exact het geëxporteerde record.
 
@@ -69,7 +78,9 @@ archive/
 | `source_system` | `MooreGPT` |
 | `source_agent_id` | agent-ID uit de export; `null` bij een record zonder ID |
 | `source_agent_name`, `owner` | naam van de agent en **alleen de naam** van de eigenaar (geen e-mail, geen rol) |
-| `exported_at` | uit de bestandsnaam van de eerste bron (`…-<epoch>.json`); `null` als die geen tijdstempel bevat |
+| `primary_source` | het bronbestand (naam, index, SHA-256) waar het primaire record vandaan komt; zie hieronder |
+| `exported_at` | tijdstempel uit de naam van dát bronbestand (`models-export-<ms>.json` of `<id>-<ms>.json`); `null` als de naam geen tijdstempel bevat |
+| `exported_at_source` | `"filename"` als `exported_at` uit de bestandsnaam komt, anders `null` |
 | `archived_at`, `converter_version` | tijdstip en versie van de archiefrun |
 | `source_format` | `open-webui-models-export (json-array)` of `(json-object)` |
 | `source_files` | alle plekken waar de primaire versie is gevonden |
@@ -146,7 +157,18 @@ gemigreerd: het commando eindigt dan met exitcode 2 en het record moet eerst in 
   - een bestaande, niet-lege archiefmap vereist `--force`;
   - ook met `--force` wordt alleen een map vervangen die zelf een archief is (met
     `archive-run-report.json` en uitsluitend archiefbestanden en -mappen);
-  - bestanden in een agentmap worden exclusief aangemaakt.
+  - bestanden worden exclusief aangemaakt.
+- **Atomair vervangen.** Elke run schrijft eerst naar een tijdelijke map naast de doelmap
+  (`<archive>.tmp-<UTC-tijdstempel>`) en draait daar `validate-archive` op. Daarna:
+  - **Eerste run** (doelmap bestaat niet of is leeg): de tijdelijke map wordt hernoemd naar de
+    doelmap, ook als de run fouten meldt. Het run-report laat die fouten dan zien.
+  - **Vervangen met `--force`**: alleen als de validatie slaagt, wordt het bestaande archief
+    hernoemd naar `<archive>.bak-<UTC-tijdstempel>` en de tijdelijke map naar `<archive>`. De
+    `.bak` wordt **nooit automatisch verwijderd**. Ruim hem zelf op als het nieuwe archief is
+    goedgekeurd.
+  - **Mislukt of breekt de nieuwe run af**, bijvoorbeeld door een schrijffout, een onleesbaar
+    bronbestand of een validatiefout, dan blijft het oude archief byte-identiek staan. De
+    tijdelijke map wordt dan niet gepromoveerd en blijft staan voor onderzoek; de CLI toont het pad.
 - **Persoonsgegevens**: `metadata.json`, het manifest en `normalized/` volgen de
   dataminimalisatieregels van de converter (geen e-mailadressen of rollen). `original/` en
   `_source-exports/` bevatten wél de volledige records, inclusief e-mailadressen van eigenaren.

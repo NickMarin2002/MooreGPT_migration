@@ -15,8 +15,9 @@ from mooregpt_converter import archive as archive_module
 from mooregpt_converter.archive import canonical_record_bytes
 from mooregpt_converter.checksums import verify_checksum_file
 from mooregpt_converter.cli import main
+from mooregpt_converter.mapping import epoch_to_iso
 from mooregpt_converter.writer import make_slug
-from tests.conftest import FIXTURES, read_json, tree_hash
+from tests.conftest import FIXTURES, make_agent, read_json, tree_hash, write_json
 
 ARCHIVE_FIXTURES = FIXTURES / "archive"
 BROKEN = "kapot-1735600300.json"
@@ -325,3 +326,158 @@ def test_force_refuses_archive_with_foreign_files(archived: tuple[Path, Path]) -
 
 def test_missing_input_is_invalid(tmp_path: Path) -> None:
     assert run_archive("--input", tmp_path / "nope", "--output", tmp_path / "archive") == 2
+
+
+# --- atomic --force ----------------------------------------------------------------------------------
+def siblings(out: Path, kind: str) -> list[Path]:
+    return sorted(out.parent.glob(f"{out.name}.{kind}-*"))
+
+
+def test_first_run_leaves_no_temporary_folder(archived: tuple[Path, Path]) -> None:
+    _, out = archived
+    assert siblings(out, "tmp") == []
+    assert siblings(out, "bak") == []
+
+
+def test_force_keeps_previous_archive_as_backup(archived: tuple[Path, Path]) -> None:
+    inp, out = archived
+    before = tree_hash(out)
+    (inp / "extra-1735700000.json").write_text(
+        '[{"id": "archief-extra", "name": "Extra", "params": {"system": "x"}}]', encoding="utf-8"
+    )
+    assert run_archive("--input", inp, "--output", out, "--force") == 0
+    backups = siblings(out, "bak")
+    assert len(backups) == 1
+    assert tree_hash(backups[0]) == before
+    assert read_json(out / "archive-run-report.json")["archived_agents"] == 5
+    assert siblings(out, "tmp") == []
+    assert main(["validate-archive", "--archive", str(out)]) == 0
+
+
+def test_force_run_failing_halfway_leaves_old_archive_unchanged(
+    archived: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inp, out = archived
+    before = tree_hash(out)
+    original = archive_module.write_agent_folder
+
+    def flaky(root: Path, agent: Any, timestamp: str, exports: Any) -> Path:
+        if agent.key == "archief-beta":
+            raise OSError("disk full (simulated)")
+        return original(root, agent, timestamp, exports)
+
+    monkeypatch.setattr(archive_module, "write_agent_folder", flaky)
+    assert run_archive("--input", inp, "--output", out, "--force") == 5
+    assert tree_hash(out) == before
+    assert siblings(out, "bak") == []
+    staged = siblings(out, "tmp")
+    assert len(staged) == 1  # kept for inspection, not promoted
+    assert read_json(staged[0] / "archive-run-report.json")["success"] is False
+
+
+def test_force_run_crashing_leaves_old_archive_unchanged(
+    archived: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inp, out = archived
+    before = tree_hash(out)
+    calls = {"n": 0}
+    original = archive_module.write_agent_folder
+
+    def crash(root: Path, agent: Any, timestamp: str, exports: Any) -> Path:
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise RuntimeError("unexpected crash (simulated)")
+        return original(root, agent, timestamp, exports)
+
+    monkeypatch.setattr(archive_module, "write_agent_folder", crash)
+    assert run_archive("--input", inp, "--output", out, "--force") == 1
+    assert tree_hash(out) == before
+    assert siblings(out, "bak") == []
+
+
+def test_force_with_unreadable_source_is_not_promoted(archived: tuple[Path, Path]) -> None:
+    inp, out = archived
+    before = tree_hash(out)
+    shutil.copyfile(ARCHIVE_FIXTURES / BROKEN, inp / BROKEN)
+    assert run_archive("--input", inp, "--output", out, "--force") == 2
+    assert tree_hash(out) == before
+    assert siblings(out, "bak") == []
+
+
+# --- exported_at -------------------------------------------------------------------------------------
+def test_exported_at_comes_from_primary_records_newest_export(tmp_path: Path) -> None:
+    agent = make_agent(id="tijd-agent")
+    inp = tmp_path / "exports"
+    older = write_json(inp / "a-tijd-agent-1735600000000.json", [agent])  # alphabetically first, older
+    newer = write_json(inp / "models-export-1735700000000.json", [agent])
+    out = tmp_path / "archive"
+    assert run_archive("--input", inp, "--output", out) == 0
+    metadata = read_json(agent_dir(out, "tijd-agent") / "metadata.json")
+    assert metadata["exported_at"] == epoch_to_iso(1735700000000)
+    assert metadata["exported_at_source"] == "filename"
+    assert metadata["primary_source"]["filename"] == newer.name
+    assert {s["filename"] for s in metadata["source_files"]} == {older.name, newer.name}
+    row = read_json(out / "archive-manifest.json")["agents"][0]
+    assert row["source_filename"] == newer.name
+
+
+def test_exported_at_follows_primary_version_not_newest_file(tmp_path: Path) -> None:
+    inp = tmp_path / "exports"
+    # The older export holds the newer version (higher updated_at), so it is primary.
+    write_json(inp / "models-export-1735600000000.json", [make_agent(id="tijd-agent", updated_at=1_700_009_000)])
+    write_json(inp / "tijd-agent-1735700000000.json", [make_agent(id="tijd-agent", updated_at=1_700_000_000)])
+    out = tmp_path / "archive"
+    assert run_archive("--input", inp, "--output", out) == 0
+    metadata = read_json(agent_dir(out, "tijd-agent") / "metadata.json")
+    assert metadata["exported_at"] == epoch_to_iso(1735600000000)
+    assert metadata["primary_source"]["filename"] == "models-export-1735600000000.json"
+    assert metadata["variants"] == 1
+
+
+def test_exported_at_null_without_timestamp_in_name(tmp_path: Path) -> None:
+    inp = tmp_path / "exports"
+    write_json(inp / "handmatige-export.json", [make_agent(id="tijd-agent")])
+    out = tmp_path / "archive"
+    assert run_archive("--input", inp, "--output", out) == 0
+    metadata = read_json(agent_dir(out, "tijd-agent") / "metadata.json")
+    assert metadata["exported_at"] is None
+    assert metadata["exported_at_source"] is None
+
+
+def test_promotion_failure_restores_previous_archive(
+    archived: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    inp, out = archived
+    before = tree_hash(out)
+    real_rename = Path.rename
+
+    def refuse_staging(self: Path, target: Any) -> Any:
+        if ".tmp-" in self.name:
+            raise PermissionError("access denied (simulated)")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", refuse_staging)
+    monkeypatch.setattr(archive_module, "RENAME_FIRST_DELAY_SECONDS", 0.0)
+    assert run_archive("--input", inp, "--output", out, "--force") == 1
+    assert tree_hash(out) == before
+    assert siblings(out, "bak") == []
+    assert len(siblings(out, "tmp")) == 1
+
+
+def test_rename_retries_transient_permission_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = tmp_path / "a"
+    source.mkdir()
+    real_rename = Path.rename
+    calls = {"n": 0}
+
+    def flaky(self: Path, target: Any) -> Any:
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise PermissionError("busy (simulated)")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", flaky)
+    monkeypatch.setattr(archive_module, "RENAME_FIRST_DELAY_SECONDS", 0.0)
+    archive_module.rename_with_retry(source, tmp_path / "b")
+    assert (tmp_path / "b").is_dir()
+    assert calls["n"] == 3

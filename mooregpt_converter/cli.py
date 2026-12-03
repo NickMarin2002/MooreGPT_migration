@@ -189,6 +189,14 @@ def cmd_archive(args: argparse.Namespace, settings: Settings) -> ExitCode:
         f"variants: {report['variants']}, identical duplicates: {report['identical_duplicate_records']}, "
         f"missing ids: {len(report['missing_ids'])}."
     )
+    for problem in result.validation_problems:
+        print(f"problem              {problem}")
+    if result.promoted:
+        print(f"Archive written to {result.location}.")
+    else:
+        print(f"New archive NOT promoted; the previous archive is unchanged. New archive left in {result.location}.")
+    if result.backup is not None:
+        print(f"Previous archive kept as {result.backup} (not deleted automatically).")
     print(
         f"Archived {report['archived_agents']} of {report['expected_agents']} expected agent(s); "
         f"failed: {report['failed']}. Exit code {int(result.exit_code)} ({result.exit_code.name})."

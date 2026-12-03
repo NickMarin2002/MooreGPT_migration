@@ -97,5 +97,8 @@ def _fixed_timestamp(monkeypatch: pytest.MonkeyPatch) -> None:
         "MOOREGPT_MAX_INSTRUCTIONS_CHARS",
         "MOOREGPT_MAX_CONVERSATION_STARTERS",
         "COPILOT_DEPLOY_ADAPTER",
+        "SHAREPOINT_SITE_URL",
+        "SHAREPOINT_LIBRARY",
+        "SHAREPOINT_FOLDER",
     ):
         monkeypatch.delenv(name, raising=False)

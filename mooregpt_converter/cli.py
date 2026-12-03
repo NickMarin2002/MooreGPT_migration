@@ -30,6 +30,7 @@ from mooregpt_converter.exit_codes import ExitCode, most_severe
 from mooregpt_converter.models import Complexity, Readiness
 from mooregpt_converter.parsing import SUPPORTED_FORMATS, InputError
 from mooregpt_converter.pipeline import RunOptions, RunResult, conversion_timestamp, run, run_records
+from mooregpt_converter.sharepoint import plan_upload
 from mooregpt_converter.usage import PRIORITIES, SelectionCriteria
 from mooregpt_converter.writer import OutputError
 
@@ -90,6 +91,11 @@ def build_parser() -> argparse.ArgumentParser:
     prepare.add_argument("--dry-run", action="store_true", help="Convert and report, but write nothing.")
     prepare.add_argument("--force", action="store_true", help="Overwrite existing output for this agent.")
     prepare.add_argument("--verbose", "-v", action="store_true", help="Debug logging.")
+
+    upload = sub.add_parser("sharepoint-upload", help="Show where archive files would go in SharePoint (dry-run).")
+    upload.add_argument("--archive", required=True, type=Path, help="Archive directory.")
+    upload.add_argument("--dry-run", action="store_true", help="Required: only a dry-run is implemented.")
+    upload.add_argument("--verbose", "-v", action="store_true", help="Debug logging.")
     return parser
 
 
@@ -222,12 +228,34 @@ def cmd_prepare_migration(args: argparse.Namespace, settings: Settings) -> ExitC
     return result.exit_code
 
 
+def cmd_sharepoint_upload(args: argparse.Namespace, settings: Settings) -> ExitCode:
+    if not args.dry_run:
+        raise DeploymentError("A real SharePoint upload is not implemented; use --dry-run (see docs/SHAREPOINT.md)")
+    plan = plan_upload(args.archive, settings)
+    print("DRY RUN - nothing is uploaded.")
+    print(f"Site:     {plan.site_url or '<SHAREPOINT_SITE_URL not set>'}")
+    print(f"Library:  {plan.library}")
+    print(f"Folder:   {plan.folder}")
+    for item in plan.items:
+        print(f"{item.local} -> {item.remote} ({item.size} bytes)")
+    for issue in plan.issues:
+        print(f"problem              {issue}")
+    print(f"Total: {len(plan.items)} file(s), {plan.total_bytes} bytes. Run validate-archive before uploading.")
+    codes: list[ExitCode] = [] if plan.archive_complete else [ExitCode.ARCHIVE_INCOMPLETE]
+    if not plan.archive_complete:
+        print("The archive run was not successful (see archive-run-report.json); do not upload it.")
+    if plan.issues:
+        codes.append(ExitCode.INVALID_INPUT)
+    return most_severe(codes)
+
+
 COMMANDS = {
     "convert": cmd_convert,
     "deploy": cmd_deploy,
     "archive": cmd_archive,
     "validate-archive": cmd_validate_archive,
     "prepare-migration": cmd_prepare_migration,
+    "sharepoint-upload": cmd_sharepoint_upload,
 }
 
 

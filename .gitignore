@@ -37,3 +37,6 @@ Thumbs.db
 
 # Archive output (contains full source records, incl. personal data)
 /archive/
+# Temporary and backup folders of `archive --force` (<archive>.tmp-<ts>, <archive>.bak-<ts>)
+*.tmp-*/
+*.bak-*/

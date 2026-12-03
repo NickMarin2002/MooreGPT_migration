@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -91,3 +92,34 @@ def test_not_an_archive(tmp_path: Path) -> None:
 def test_site_url_must_be_https() -> None:
     with pytest.raises(ConfigError):
         Settings.from_env({"SHAREPOINT_SITE_URL": "http://example.invalid/sites/x"})
+
+
+def test_plan_never_includes_tmp_or_bak_siblings(archive_dir: Path) -> None:
+    for kind in ("tmp", "bak"):
+        sibling = archive_dir.with_name(f"{archive_dir.name}.{kind}-20250101T000000000000Z")
+        shutil.copytree(archive_dir, sibling)
+    plan = plan_upload(archive_dir, Settings())
+    assert plan.items
+    assert not any(".tmp-" in item.remote or ".bak-" in item.remote for item in plan.items)
+    files = [p for p in archive_dir.rglob("*") if p.is_file()]
+    assert len(plan.items) == len(files)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "archive/archive-manifest.json",
+        "archive.tmp-20250101T000000000000Z/archive-manifest.json",
+        "archive.bak-20250101T000000000000Z/archive-manifest.json",
+        "output.bak-20250101T000000000000Z/x.json",
+    ],
+)
+def test_archive_folders_are_git_ignored(path: str) -> None:
+    git = shutil.which("git")
+    root = Path(__file__).resolve().parent.parent
+    if git is None or not (root / ".git").exists():
+        pytest.skip("git or repository not available")
+    result = subprocess.run(  # noqa: S603 - fixed arguments, no shell
+        [git, "check-ignore", "--no-index", "-q", path], cwd=root, check=False
+    )
+    assert result.returncode == 0, f"{path} is not ignored by .gitignore"

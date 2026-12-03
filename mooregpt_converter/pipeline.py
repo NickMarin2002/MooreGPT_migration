@@ -65,8 +65,9 @@ def _canonical(data: object) -> str:
     return json.dumps(data, sort_keys=True, ensure_ascii=False)
 
 
-def updated_at_of(record: SourceRecord) -> float:
-    value = record.data.get("updated_at") if isinstance(record.data, dict) else None
+def updated_at_of(data: object) -> float:
+    """``updated_at`` of a raw agent record as a number (``-inf`` when absent or invalid)."""
+    value = data.get("updated_at") if isinstance(data, dict) else None
     return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else float("-inf")
 
 
@@ -79,7 +80,7 @@ def deduplicate(records: list[SourceRecord]) -> tuple[list[SourceRecord], dict[s
     notes: dict[str, str] = {}
     for agent_id in sorted(groups):
         group = groups[agent_id]
-        chosen = max(group, key=updated_at_of)  # max() returns the first of equal maxima
+        chosen = max(group, key=lambda r: updated_at_of(r.data))  # max() returns the first of equal maxima
         kept.append(chosen)
         if len(group) > 1:
             identical = len({_canonical(r.data) for r in group}) == 1

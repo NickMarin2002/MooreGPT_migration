@@ -34,3 +34,6 @@ htmlcov/
 Thumbs.db
 .vscode/
 .idea/
+
+# Archive output (contains full source records, incl. personal data)
+/archive/

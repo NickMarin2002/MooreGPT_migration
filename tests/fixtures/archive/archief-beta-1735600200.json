@@ -1,0 +1,49 @@
+[
+  {
+    "id": "archief-beta",
+    "user_id": "00000000-0000-4000-8000-000000000001",
+    "base_model_id": "example.provider.model-x",
+    "name": "Archief Beta",
+    "params": {
+      "system": "Nieuwe versie van de instructies."
+    },
+    "meta": {
+      "profile_image_url": "/static/favicon.png",
+      "description": "Een synthetische agent voor tests.",
+      "capabilities": {
+        "vision": true,
+        "file_upload": true,
+        "web_search": false,
+        "image_generation": true,
+        "code_interpreter": false,
+        "citations": true,
+        "status_updates": true
+      },
+      "suggestion_prompts": [
+        {
+          "content": "Vat dit document samen.",
+          "title": [
+            "Samenvatten",
+            "een document"
+          ]
+        }
+      ],
+      "tags": [
+        {
+          "name": "test"
+        }
+      ]
+    },
+    "access_grants": [],
+    "is_active": true,
+    "updated_at": 1700009999,
+    "created_at": 1690000000,
+    "user": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Test Eigenaar",
+      "role": "user",
+      "email": "owner@example.invalid"
+    },
+    "write_access": true
+  }
+]

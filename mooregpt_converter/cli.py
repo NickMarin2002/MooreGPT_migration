@@ -1,4 +1,4 @@
-"""Command-line interface: ``python -m mooregpt_converter convert|deploy``."""
+"""Command-line interface: ``python -m mooregpt_converter <command>`` (see ``--help``)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from mooregpt_converter import __version__
+from mooregpt_converter.archive import archive as archive_agents
 from mooregpt_converter.config import ConfigError, Settings
 from mooregpt_converter.deploy import (
     ADAPTERS,
@@ -62,6 +63,13 @@ def build_parser() -> argparse.ArgumentParser:
     deploy.add_argument("--dry-run", action="store_true", help="Show what would happen.")
     deploy.add_argument("--force", action="store_true", help="Overwrite existing staged agents.")
     deploy.add_argument("--verbose", "-v", action="store_true", help="Debug logging.")
+
+    archive = sub.add_parser("archive", help="Archive ALL agents (incl. inactive) with checksums.")
+    archive.add_argument("--input", required=True, type=Path, help="Export file or directory with *.json exports.")
+    archive.add_argument("--output", required=True, type=Path, help="Archive directory (outside the input).")
+    archive.add_argument("--usage-file", type=Path, help="CSV export of AgentMigratieTabel (usage columns).")
+    archive.add_argument("--force", action="store_true", help="Replace a previous archive in --output.")
+    archive.add_argument("--verbose", "-v", action="store_true", help="Debug logging (never logs prompt text).")
     return parser
 
 
@@ -145,6 +153,30 @@ def cmd_deploy(args: argparse.Namespace, settings: Settings) -> ExitCode:
     return most_severe(codes)
 
 
+def cmd_archive(args: argparse.Namespace, settings: Settings) -> ExitCode:
+    result = archive_agents(args.input, args.output, settings, usage_file=args.usage_file, force=args.force)
+    report = result.report
+    for failure in report["failures"]:
+        print(f"failed               {failure['kind']} {failure['name']}: {failure['reason']}")
+    print(
+        f"Records: {report['total_records']}, unique agents: {report['unique_agents']}, "
+        f"variants: {report['variants']}, identical duplicates: {report['identical_duplicate_records']}, "
+        f"missing ids: {len(report['missing_ids'])}."
+    )
+    print(
+        f"Archived {report['archived_agents']} of {report['expected_agents']} expected agent(s); "
+        f"failed: {report['failed']}. Exit code {int(result.exit_code)} ({result.exit_code.name})."
+    )
+    return result.exit_code
+
+
+COMMANDS = {
+    "convert": cmd_convert,
+    "deploy": cmd_deploy,
+    "archive": cmd_archive,
+}
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entry point; returns the process exit code."""
     parser = build_parser()
@@ -155,9 +187,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     _configure_logging(args.verbose)
     try:
         settings = Settings.from_env()
-        if args.command == "convert":
-            return int(cmd_convert(args, settings))
-        return int(cmd_deploy(args, settings))
+        return int(COMMANDS[args.command](args, settings))
     except (InputError, ConfigError) as exc:
         logger.error("%s", exc)
         return int(ExitCode.INVALID_INPUT)

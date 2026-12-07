@@ -7,9 +7,9 @@ import io
 from typing import Any
 
 from mooregpt_converter import __version__
-from mooregpt_converter.classification import recommended_next_step
+from mooregpt_converter.inputs.schema import OUTPUT_SCHEMA_VERSION, SOURCE_PLATFORM
+from mooregpt_converter.migration.classification import recommended_next_step
 from mooregpt_converter.models import ConvertedAgent, FieldStatus, JsonDict, Readiness
-from mooregpt_converter.schema import OUTPUT_SCHEMA_VERSION, SOURCE_PLATFORM
 
 REPORT_SCHEMA_VERSION = "1.0"
 

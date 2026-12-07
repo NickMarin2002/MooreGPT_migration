@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from mooregpt_converter.components import component_from_record, component_kind_for_file
+from mooregpt_converter.inputs.components import component_from_record, component_kind_for_file
 from mooregpt_converter.models import SourceComponent, SourceRecord
 
 logger = logging.getLogger(__name__)
@@ -104,3 +104,15 @@ def parse_inputs(files: Iterable[Path], input_format: str, max_bytes: int) -> Pa
             result.records.append(typed_record)
             result.components.append(component_from_record(typed_record))
     return result
+
+
+class MooreGPTExportParser:
+    """Discover, decode, and normalize MooreGPT export files into shared input models."""
+
+    def __init__(self, max_bytes: int) -> None:
+        self.max_bytes = max_bytes
+
+    def parse(self, input_path: Path, input_format: str = "auto") -> ParseResult:
+        """Parse a file or directory of exports while retaining source provenance."""
+        files = discover_input_files(input_path)
+        return parse_inputs(files, input_format, self.max_bytes)

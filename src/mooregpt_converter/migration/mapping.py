@@ -13,18 +13,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from mooregpt_converter.config import Settings
-from mooregpt_converter.models import (
-    ActionPhase,
-    ComponentKind,
-    ConversationStarter,
-    ConvertedAgent,
-    FieldStatus,
-    KnowledgeFile,
-    KnowledgeSource,
-    SourceRecord,
-    ToolReference,
-)
-from mooregpt_converter.schema import (
+from mooregpt_converter.inputs.schema import (
     BUILTIN_TOOL_RULES,
     CAPABILITY_RULES,
     DEFAULT_PROFILE_IMAGE_URL,
@@ -35,6 +24,17 @@ from mooregpt_converter.schema import (
     PROMPT_VARIABLE_PATTERN,
     TOP_LEVEL_FIELDS,
     FeatureRule,
+)
+from mooregpt_converter.models import (
+    ActionPhase,
+    ComponentKind,
+    ConversationStarter,
+    ConvertedAgent,
+    FieldStatus,
+    KnowledgeFile,
+    KnowledgeSource,
+    SourceRecord,
+    ToolReference,
 )
 
 _PROMPT_VARIABLE_RE = re.compile(PROMPT_VARIABLE_PATTERN)

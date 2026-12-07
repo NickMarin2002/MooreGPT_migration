@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from mooregpt_converter.cli import main
-from mooregpt_converter.writer import AGENT_FILES, make_slug
+from mooregpt_converter.outputs.copilot_studio.writer import AGENT_FILES, make_slug
 from tests.conftest import FIXTURES, make_agent, read_json, write_json
 
 

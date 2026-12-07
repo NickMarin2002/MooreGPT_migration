@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from mooregpt_converter.deploy.base import AgentBundle, DeploymentResult
+from mooregpt_converter.outputs.deployment.base import AgentBundle, DeploymentResult
 
 
 class NoOpAdapter:

@@ -13,8 +13,8 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from mooregpt_converter import reporting
 from mooregpt_converter.models import ConvertedAgent
+from mooregpt_converter.outputs.copilot_studio import reporting
 
 logger = logging.getLogger(__name__)
 

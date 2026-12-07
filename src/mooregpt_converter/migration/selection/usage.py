@@ -14,8 +14,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from mooregpt_converter.inputs.parser import InputError
 from mooregpt_converter.models import Complexity, ConvertedAgent, UsageFilterStatus, UsageInfo
-from mooregpt_converter.parsing import InputError
 
 COL_AGENT_ID = "Agent ID"
 COL_LAST_USED = "Laatst gebruikt"

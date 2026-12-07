@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 
 from mooregpt_converter.cli import main
+from mooregpt_converter.inputs.parser import discover_input_files, parse_inputs
 from mooregpt_converter.models import ComponentKind
-from mooregpt_converter.parsing import discover_input_files, parse_inputs
 from tests.conftest import read_json, write_json
 
 

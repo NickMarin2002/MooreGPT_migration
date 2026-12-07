@@ -6,7 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from mooregpt_converter.parsing import InputError, discover_input_files, parse_inputs, read_json_file
+from mooregpt_converter.inputs.parser import (
+    InputError,
+    MooreGPTExportParser,
+    discover_input_files,
+    parse_inputs,
+    read_json_file,
+)
 from tests.conftest import FIXTURES, make_agent, write_json
 
 
@@ -26,6 +32,13 @@ def test_valid_json_with_other_extension_accepted_as_single_file(tmp_path: Path)
     path = write_json(tmp_path / "export.txt", [make_agent()])
     assert discover_input_files(path) == [path]
     assert len(parse_inputs([path], "auto", 10_000).records) == 1
+
+
+def test_parser_returns_raw_records_and_normalized_components(tmp_path: Path) -> None:
+    path = write_json(tmp_path / "models-export.json", [make_agent()])
+    result = MooreGPTExportParser(10_000).parse(path)
+    assert len(result.records) == len(result.components) == 1
+    assert result.components[0].source_record == result.records[0]
 
 
 def test_size_limit(tmp_path: Path) -> None:

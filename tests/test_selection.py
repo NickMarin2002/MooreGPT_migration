@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from mooregpt_converter.cli import main
-from mooregpt_converter.parsing import InputError
-from mooregpt_converter.usage import load_usage_csv
+from mooregpt_converter.inputs.parser import InputError
+from mooregpt_converter.migration.selection.usage import load_usage_csv
 from tests.conftest import make_agent, read_json, write_json
 
 USAGE_CSV = (

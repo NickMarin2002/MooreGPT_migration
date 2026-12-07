@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from mooregpt_converter.models import Readiness
-from mooregpt_converter.writer import AGENT_FILES
+from mooregpt_converter.outputs.copilot_studio.writer import AGENT_FILES
 
 
 class DeploymentError(Exception):

@@ -5,8 +5,8 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from mooregpt_converter.deploy.base import AgentBundle, DeploymentError, DeploymentResult
-from mooregpt_converter.writer import AGENT_FILES, dump_json, safe_child
+from mooregpt_converter.outputs.copilot_studio.writer import AGENT_FILES, dump_json, safe_child
+from mooregpt_converter.outputs.deployment.base import AgentBundle, DeploymentError, DeploymentResult
 
 MANIFEST = "deployment-manifest.json"
 

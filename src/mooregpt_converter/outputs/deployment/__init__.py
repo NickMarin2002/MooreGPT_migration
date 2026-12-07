@@ -9,15 +9,15 @@ Available adapters:
 No adapter talks to Copilot Studio / Power Platform yet; see docs/DEPLOYMENT.md.
 """
 
-from mooregpt_converter.deploy.base import (
+from mooregpt_converter.outputs.deployment.base import (
     AgentBundle,
     DeploymentAdapter,
     DeploymentError,
     DeploymentResult,
     load_bundles,
 )
-from mooregpt_converter.deploy.file_bundle import FileBundleAdapter
-from mooregpt_converter.deploy.noop import NoOpAdapter
+from mooregpt_converter.outputs.deployment.file_bundle import FileBundleAdapter
+from mooregpt_converter.outputs.deployment.noop import NoOpAdapter
 
 ADAPTERS: tuple[str, ...] = ("noop", "file")
 

@@ -1,6 +1,6 @@
 """Orchestrates parse -> validate -> map -> select -> classify -> write.
 
-Deployment is deliberately *not* part of this pipeline; see :mod:`mooregpt_converter.deploy`.
+Deployment is deliberately *not* part of this pipeline; see :mod:`mooregpt_converter.outputs.deployment`.
 """
 
 from __future__ import annotations
@@ -13,17 +13,21 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from mooregpt_converter.classification import classify_complexity, finalize
-from mooregpt_converter.components import agent_record_for_component
 from mooregpt_converter.config import Settings
 from mooregpt_converter.exit_codes import ExitCode, most_severe
-from mooregpt_converter.mapping import AgentMapper
+from mooregpt_converter.inputs.components import agent_record_for_component
+from mooregpt_converter.inputs.parser import InputError, MooreGPTExportParser
+from mooregpt_converter.inputs.validation import validate_record
+from mooregpt_converter.migration.classification import classify_complexity, finalize
+from mooregpt_converter.migration.mapping import AgentMapper
+from mooregpt_converter.migration.selection.sampling import (
+    load_sampling_config,
+    sampling_config_document,
+    select_components,
+)
+from mooregpt_converter.migration.selection.usage import SelectionCriteria, apply_selection, load_usage_csv
 from mooregpt_converter.models import ComponentKind, ConvertedAgent, Issue, Readiness, SourceRecord
-from mooregpt_converter.parsing import InputError, discover_input_files, parse_inputs
-from mooregpt_converter.sampling import load_sampling_config, sampling_config_document, select_components
-from mooregpt_converter.usage import SelectionCriteria, apply_selection, load_usage_csv
-from mooregpt_converter.validation import validate_record
-from mooregpt_converter.writer import OutputError, assign_slugs, find_conflicts, write_all
+from mooregpt_converter.outputs.copilot_studio.writer import OutputError, assign_slugs, find_conflicts, write_all
 
 logger = logging.getLogger(__name__)
 
@@ -142,8 +146,7 @@ def run(options: RunOptions, settings: Settings) -> RunResult:
     """Execute a conversion run. Raises InputError/OutputError for run-level problems."""
     timestamp = conversion_timestamp()
     _check_paths(options)
-    files = discover_input_files(options.input_path)
-    parsed = parse_inputs(files, options.input_format, settings.max_input_bytes)
+    parsed = MooreGPTExportParser(settings.max_input_bytes).parse(options.input_path, options.input_format)
     sampling_config = load_sampling_config(options.selection_config, settings.max_input_bytes)
     selected_components, sampling_excluded = select_components(parsed.components, sampling_config)
     usage = load_usage_csv(options.usage_file, settings.max_input_bytes) if options.usage_file else None

@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from mooregpt_converter.components import component_from_record
 from mooregpt_converter.config import ConfigError
+from mooregpt_converter.inputs.components import component_from_record
+from mooregpt_converter.migration.selection.sampling import load_sampling_config, select_components
 from mooregpt_converter.models import ComponentKind, SourceComponent, SourceRecord
-from mooregpt_converter.sampling import load_sampling_config, select_components
 
 
 def _component(kind: str, index: int, active: bool = True) -> SourceComponent:

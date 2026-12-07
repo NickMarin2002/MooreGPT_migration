@@ -2,11 +2,11 @@
 
 Source side
     MooreGPT is built on Open WebUI. Its "models export" is a JSON array of model objects; the
-    fields the converter understands are listed in :mod:`mooregpt_converter.schema`.
+    fields the converter understands are listed in :mod:`mooregpt_converter.inputs.schema`.
 
 Target side
     :class:`ConvertedAgent` is the standardised intermediate format. It is serialised to the
-    per-agent output directory by :mod:`mooregpt_converter.writer`.
+    per-agent output directory by :mod:`mooregpt_converter.outputs.copilot_studio.writer`.
 """
 
 from __future__ import annotations

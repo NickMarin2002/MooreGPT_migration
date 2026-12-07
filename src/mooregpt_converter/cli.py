@@ -5,12 +5,18 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 
 from mooregpt_converter import __version__
 from mooregpt_converter.config import ConfigError, Settings
-from mooregpt_converter.deploy import (
+from mooregpt_converter.exit_codes import ExitCode, most_severe
+from mooregpt_converter.inputs.parser import SUPPORTED_FORMATS, InputError
+from mooregpt_converter.migration.pipeline import RunOptions
+from mooregpt_converter.migration.selection.usage import PRIORITIES, SelectionCriteria
+from mooregpt_converter.models import Complexity, Readiness
+from mooregpt_converter.outputs.copilot_studio.writer import OutputError
+from mooregpt_converter.outputs.deployment import (
     ADAPTERS,
     DeploymentAdapter,
     DeploymentError,
@@ -18,14 +24,7 @@ from mooregpt_converter.deploy import (
     NoOpAdapter,
     load_bundles,
 )
-from mooregpt_converter.exit_codes import ExitCode, most_severe
-from mooregpt_converter.m365_export import OUTPUT_TYPE as M365_OUTPUT_TYPE
-from mooregpt_converter.m365_export import run_declarative_agent_export
-from mooregpt_converter.models import Complexity, Readiness
-from mooregpt_converter.parsing import SUPPORTED_FORMATS, InputError
-from mooregpt_converter.pipeline import RunOptions, RunResult, run
-from mooregpt_converter.usage import PRIORITIES, SelectionCriteria
-from mooregpt_converter.writer import OutputError
+from mooregpt_converter.outputs.registry import OUTPUT_HANDLERS, OUTPUT_TYPES
 
 logger = logging.getLogger("mooregpt_converter")
 
@@ -91,37 +90,6 @@ def _configure_logging(verbose: bool) -> None:
     )
 
 
-def _print_convert_result(result: RunResult, dry_run: bool) -> None:
-    if dry_run:
-        print("DRY RUN - no files were written.")
-    for agent in result.agents:
-        print(f"{agent.readiness:<20} {agent.complexity:<15} {agent.slug}")
-    for source, reason in result.invalid:
-        print(f"invalid              {source}: {reason}")
-    for agent_id, reason in result.excluded:
-        logger.debug("Excluded %s: %s", agent_id, reason)
-    if result.conflicts:
-        print(f"Existing output would require --force: {', '.join(result.conflicts)}")
-    print(
-        f"Total: {len(result.agents)} converted, {len(result.excluded)} excluded, "
-        f"{len(result.invalid)} invalid. Exit code {int(result.exit_code)} ({result.exit_code.name})."
-    )
-
-
-def _run_copilot_studio(options: RunOptions, settings: Settings) -> ExitCode:
-    result = run(options, settings)
-    _print_convert_result(result, options.dry_run)
-    return result.exit_code
-
-
-OutputRunner = Callable[[RunOptions, Settings], ExitCode]
-OUTPUT_ADAPTERS: dict[str, OutputRunner] = {
-    "copilot-studio": _run_copilot_studio,
-    M365_OUTPUT_TYPE: run_declarative_agent_export,
-}
-OUTPUT_TYPES = tuple(OUTPUT_ADAPTERS)
-
-
 def cmd_convert(args: argparse.Namespace, settings: Settings) -> ExitCode:
     criteria = SelectionCriteria(
         agent_ids=frozenset(args.agent_id),
@@ -141,7 +109,7 @@ def cmd_convert(args: argparse.Namespace, settings: Settings) -> ExitCode:
         selection_config=args.selection_config,
         m365_manifest_version=args.m365_manifest_version,
     )
-    return OUTPUT_ADAPTERS[args.output_type](options, settings)
+    return OUTPUT_HANDLERS[args.output_type].run(options, settings)
 
 
 def _make_adapter(args: argparse.Namespace, settings: Settings) -> DeploymentAdapter:

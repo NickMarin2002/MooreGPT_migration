@@ -29,26 +29,45 @@ Per component legt de tool vast wat automatisch over kan en wat handmatig moet w
 
 ## Architectuur
 
-Alleen de Python-standaardbibliotheek, geen runtime-dependencies. Elke stap zit in een eigen module:
+De code staat in `src/mooregpt_converter/` en scheidt broninvoer, migratielogica en uitvoerformaten:
 
 ```
-parsing.py        bestanden zoeken, groottelimiet, content-sniffing, JSON inlezen (read-only)
-components.py     model-, prompt-, function-, tool- en skill-exports normaliseren
-validation.py     structuur- en typecontrole per agentrecord
-mapping.py        veld-voor-veld mapping naar ConvertedAgent + status per veld
-schema.py         inventaris van bekende MooreGPT-velden en de mappingregels
-classification.py complexiteit (A/B/C), deployment readiness, volgende stap
-usage.py          optionele usage-gegevens (CSV-export masterbestand) en selectie
-reporting.py      agent.json, knowledge.json, tools.json, rapporten, samenvatting
-writer.py         slugs, path-traversal-controle, --force-bescherming, deterministische output
-pipeline.py       Copilot Studio-output: parse → validate → map → select → classify → write
-m365_export.py    afzonderlijke Microsoft 365 declarative-agent app-exportadapter
-cli.py            command-line interface (convert met outputkeuze, deploy)
-deploy/           adapterinterface + noop- en file-adapter (los van de converter)
+MooreGPT JSON
+    │
+    ▼
+inputs/  ── MooreGPTExportParser, normalisatie en validatie
+    │
+    ▼
+SourceRecord + SourceComponent  ── models.py
+    │
+    ▼
+migration/  ── gedeelde mapping, selectie en conversiecoördinatie
+    │
+    ▼
+ConvertedAgent  ── models.py
+    │
+    ▼
+outputs/  ── OutputHandler-contract + registry, gekozen met --output-type
+    ├── copilot_studio/          hand-offbestanden en migratierapporten
+    └── m365_declarative_agent  Microsoft 365 app-pakketten
 ```
 
-Datamodellen staan in `models.py` (dataclasses en enums). Omgevingsinstellingen staan in
-`config.py` en worden gelezen uit environment variables (zie `.env.example`).
+De modellen beschrijven de grenzen tussen de stappen:
+
+- `SourceRecord` bewaart het oorspronkelijke JSON-object samen met bronbestand, positie en
+  componenttype; zo blijft de herkomst beschikbaar.
+- `SourceComponent` is de genormaliseerde, uitvoer-neutrale weergave: identiteit, naam,
+  beschrijving, instructies, activiteit, afhankelijkheden en de verwijzing naar het bronrecord.
+- `ConvertedAgent` is het gedeelde conversieaggregate voor uitvoerhandlers. Het bevat de
+  doelgerichte agentvelden, usage-metadata, veldstatussen, waarschuwingen/fouten, handmatige
+  acties en afgeleide complexiteit/readiness.
+
+Kleinere value objects in `models.py` leggen onder meer kennisbronnen, tools, veldstatussen en
+validatie-issues vast. `MooreGPTExportParser` maakt `SourceRecord`- en `SourceComponent`-objecten;
+elke uitvoerhandler implementeert het `OutputHandler`-contract en kan de gedeelde invoer- en
+migratielogica hergebruiken. Een extra uitvoerformaat kan worden toegevoegd als handler en in de
+registry worden geregistreerd. De deployment-adapters blijven een aparte stap na conversie.
+Omgevingsinstellingen staan in `config.py` en komen uit environment variables (zie `.env.example`).
 
 ## Installatie
 
@@ -57,11 +76,12 @@ Vereist Python ≥ 3.11 (getest met 3.14) op Windows of Linux.
 ```bash
 python -m venv .venv
 # Windows:  .venv\Scripts\activate      Linux/macOS:  source .venv/bin/activate
-pip install -r requirements-dev.txt   # alleen nodig voor tests/lint; de converter zelf heeft geen dependencies
+python -m pip install -e .
+python -m pip install -r requirements-dev.txt   # alleen nodig voor tests/lint
 ```
 
-Daarna is de tool vanuit de root van de repository te gebruiken met `python -m mooregpt_converter`.
-Wil je het commando `mooregpt-converter` gebruiken, installeer dan met `pip install -e .`.
+Na installatie is de tool vanuit elke map te gebruiken met `python -m mooregpt_converter` of
+`mooregpt-converter`.
 
 ## Gebruik (CLI)
 

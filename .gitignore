@@ -28,6 +28,7 @@ htmlcov/
 /staging/
 *.xlsx
 *.xlsm
+data/
 
 # OS / editor
 .DS_Store

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from mooregpt_converter.models import ActionPhase, FieldStatus
 
-SOURCE_PLATFORM = "MooreGPT (Open WebUI models export)"
+SOURCE_PLATFORM = "MooreGPT (Open WebUI export)"
 OUTPUT_SCHEMA_VERSION = "1.0"
 
 TOP_LEVEL_FIELDS: frozenset[str] = frozenset(

@@ -1,12 +1,14 @@
-# MooreGPT → Microsoft Copilot Studio: conversietool
+# MooreGPT → Microsoft Copilot: conversietool
 
 `mooregpt_converter` zet geëxporteerde MooreGPT-agents om naar een gestandaardiseerd
 tussenformaat. Dat formaat is de basis voor (handmatige of later geautomatiseerde) deployment
-naar Microsoft Copilot Studio. Per agent legt de tool vast wat automatisch over kan, wat is
-getransformeerd en wat handmatig moet worden beoordeeld. Niets wordt stilzwijgend weggelaten.
+naar Microsoft Copilot Studio. Dezelfde gedeelde inputlaag kan ook Microsoft 365 declarative-agent
+app-pakketten maken. Kies het uitvoerformaat expliciet; die twee formaten zijn niet uitwisselbaar.
+Per component legt de tool vast wat automatisch over kan en wat handmatig moet worden beoordeeld.
 
 > De converter **deployt niets**. Deployment zit achter een aparte adapterlaag. Op dit moment
-> zijn er alleen een `noop`- en een `file`-adapter (zie [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+> zijn er alleen een `noop`- en een `file`-adapter voor Copilot Studio-handoffbestanden
+> (zie [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
 ## Inhoud
 
@@ -31,6 +33,7 @@ Alleen de Python-standaardbibliotheek, geen runtime-dependencies. Elke stap zit 
 
 ```
 parsing.py        bestanden zoeken, groottelimiet, content-sniffing, JSON inlezen (read-only)
+components.py     model-, prompt-, function-, tool- en skill-exports normaliseren
 validation.py     structuur- en typecontrole per agentrecord
 mapping.py        veld-voor-veld mapping naar ConvertedAgent + status per veld
 schema.py         inventaris van bekende MooreGPT-velden en de mappingregels
@@ -38,8 +41,9 @@ classification.py complexiteit (A/B/C), deployment readiness, volgende stap
 usage.py          optionele usage-gegevens (CSV-export masterbestand) en selectie
 reporting.py      agent.json, knowledge.json, tools.json, rapporten, samenvatting
 writer.py         slugs, path-traversal-controle, --force-bescherming, deterministische output
-pipeline.py       orkestratie: parse → validate → map → select → classify → write
-cli.py            command-line interface (convert, deploy)
+pipeline.py       Copilot Studio-output: parse → validate → map → select → classify → write
+m365_export.py    afzonderlijke Microsoft 365 declarative-agent app-exportadapter
+cli.py            command-line interface (convert met outputkeuze, deploy)
 deploy/           adapterinterface + noop- en file-adapter (los van de converter)
 ```
 
@@ -71,6 +75,12 @@ python -m mooregpt_converter convert --input ./exports --output ./converted
 # Eén bestand
 python -m mooregpt_converter convert --input ./exports/models-export.json --output ./converted
 
+# Microsoft 365 declarative-agent ZIP-pakketten in plaats van Copilot Studio-handoffbestanden
+python -m mooregpt_converter convert --input ./exports --output ./converted --output-type m365-declarative-agent
+
+# Reproducibly sample per export type using the source project's config file
+python -m mooregpt_converter convert --input ./exports --output ./converted --selection-config ../source/config/migration.json
+
 # Het synthetische voorbeeld uit deze repo
 python -m mooregpt_converter convert --input examples/exports/example-agents.json --output ./converted
 ```
@@ -79,6 +89,9 @@ python -m mooregpt_converter convert --input examples/exports/example-agents.jso
 |---|---|
 | `--input` | Exportbestand of map met `*.json`-exports (verplicht) |
 | `--output` | Outputmap (verplicht, moet verschillen van de input) |
+| `--output-type` | `copilot-studio` (standaard) of `m365-declarative-agent` |
+| `--m365-manifest-version` | Teams-manifestversie voor `m365-declarative-agent` (standaard `1.19`) |
+| `--selection-config` | Optionele JSON-config voor seeded sampling per componenttype; compatibel met `source/config/migration.json` |
 | `--dry-run` | Volledige conversie en rapportage op het scherm, maar er wordt niets geschreven |
 | `--force` | Bestaande output van **deze** agents en de samenvatting overschrijven |
 | `--format` | `auto` (standaard) of `json`. Andere formaten worden bewust niet ondersteund (zie beperkingen) |
@@ -99,10 +112,26 @@ python -m mooregpt_converter deploy --input ./converted --adapter file --target 
 
 ## Verwacht MooreGPT-exportformaat
 
-MooreGPT draait op Open WebUI. De tool verwerkt de **models export** van Open WebUI: een
-JSON-array van modelobjecten. Eén los object wordt ook geaccepteerd. De veldinventaris is
-afgeleid van de structuur (veldnamen en types) van echte MooreGPT-exports. Inhoud is daarbij
-niet gebruikt en niet opgenomen.
+MooreGPT draait op Open WebUI. De inputlaag leest JSON-arrays en losse objecten uit
+`models-export*.json`, `prompts-export*.json`, `functions-export*.json`, `tools-export*.json`
+en `skills-export*.json`. JSON-bestanden met andere namen blijven ondersteund als
+model/agent-export voor achterwaartse compatibiliteit. Voor een map worden alle JSON-bestanden
+niet-recursief verwerkt; meerdere bestanden per type zijn toegestaan.
+
+De Copilot Studio-uitvoer converteert model- en promptrecords naar het bestaande tussenformaat.
+Functions, tools en skills worden opgenomen als handmatige-reviewitems; hun code wordt nooit
+uitgevoerd. De Microsoft 365-uitvoer maakt alleen pakketten voor prompts en niet-pipe-modellen
+met expliciete instructies binnen de ingestelde limiet. Modelinstellingen, knowledge, tools,
+functies, skills, rechten en afhankelijkheden worden niet functioneel overgezet.
+
+Zonder `--selection-config` worden er geen willekeurige limieten toegepast. Met die optie worden
+componenten per type reproduceerbaar gesampled met `seed` en `limits`; `include_inactive: false`
+sluit expliciet inactieve records uit. Componenten buiten de steekproef staan met reden in de
+uitsluitingen, en het toegepaste selectiebeleid wordt in de rapportage opgenomen. Target's
+`--agent-id`, usage-, complexiteits- en active-only-filters blijven aanvullend beschikbaar.
+Die target-filters verfijnen de steekproef; sampling vindt dus eerst plaats.
+`manifest_version` uit de config wordt gebruikt door de Microsoft 365-uitvoer, tenzij
+`--m365-manifest-version` expliciet is opgegeven.
 
 ```jsonc
 [
@@ -150,6 +179,13 @@ converted/
 `<agent-slug>` = ASCII-versie van de naam + `-` + 8 tekens van de SHA-256 van de agent-ID,
 bijvoorbeeld `notulen-assistent-voorbeeld-bcdcb9fd`. De slug is uniek, stabiel en veilig op
 Windows en Linux. Volledige voorbeeldoutput staat in [examples/converted-example/](examples/converted-example/).
+
+Met `--output-type m365-declarative-agent` schrijft de converter in plaats daarvan onder
+`m365-declarative-agent/`: `packages/*.zip` met `manifest.json`, `declarativeAgent.json`,
+iconen en `migration-provenance.json`, plus `reports/inventory.json`, `selected.json` en
+`result.json`. De lokale pakketcontrole controleert alleen de ZIP-structuur; valideer het pakket
+met actuele Microsoft-schema's en in een testtenant voordat je het gebruikt. De manifestmetadata
+bevat voorbeeld-URL's die vóór publicatie vervangen moeten worden.
 
 Fragment van een `migration-report.json` (C-agent):
 

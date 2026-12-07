@@ -49,7 +49,10 @@ def make_slug(name: str | None, agent_id: str) -> str:
 
 def assign_slugs(agents: Iterable[ConvertedAgent]) -> None:
     for agent in agents:
-        agent.slug = make_slug(agent.name, agent.source_agent_id)
+        slug_id = agent.source_agent_id
+        if agent.source_kind.value != "models":
+            slug_id = f"{agent.source_kind.value}:{agent.source_agent_id}"
+        agent.slug = make_slug(agent.name, slug_id)
 
 
 def safe_child(root: Path, name: str) -> Path:
@@ -125,6 +128,7 @@ def write_all(
     excluded: list[tuple[str, str]],
     invalid: list[tuple[str, str]],
     force: bool,
+    selection_config: dict[str, object] | None = None,
 ) -> None:
     """Write every agent folder plus the run summary. Never overwrites without ``force``."""
     if output_dir.exists() and not output_dir.is_dir():
@@ -136,7 +140,7 @@ def write_all(
     output_dir.mkdir(parents=True, exist_ok=True)
     for agent in agents:
         write_agent(output_dir, agent, timestamp)
-    summary = reporting.summary_document(agents, timestamp, excluded, invalid)
+    summary = reporting.summary_document(agents, timestamp, excluded, invalid, selection_config)
     _write_text(safe_child(output_dir, "migration-summary.json"), dump_json(summary))
     with safe_child(output_dir, "migration-summary.csv").open("w", encoding="utf-8-sig", newline="") as handle:
         handle.write(reporting.summary_csv(agents))

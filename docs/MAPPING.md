@@ -3,6 +3,15 @@
 Bron van waarheid in code: [`mooregpt_converter/schema.py`](../mooregpt_converter/schema.py) en
 [`mooregpt_converter/mapping.py`](../mooregpt_converter/mapping.py).
 
+Prompt-exports (`prompts-export*.json`) worden als instructies naar hetzelfde Copilot Studio-
+tussenformaat getransformeerd. Het bronveld `content` wordt geregistreerd als `transformed` naar
+`instructions.md`. Functions-, tools- en skills-exports worden niet als agents behandeld; ze
+verschijnen als uitgesloten componenten met een handmatige-reviewreden.
+
+De alternatieve uitvoer `m365-declarative-agent` gebruikt dezelfde genormaliseerde inputcomponenten,
+maar is een apart Teams/Microsoft 365 app-packageformaat. Zie de hoofd-README voor de beperkte
+ondersteuning en de verschilpunten; dit is geen Copilot Studio-solution-export.
+
 Statussen:
 
 - `mapped`: 1-op-1 overgenomen.

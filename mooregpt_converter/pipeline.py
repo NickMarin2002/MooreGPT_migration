@@ -14,11 +14,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from mooregpt_converter.classification import classify_complexity, finalize
+from mooregpt_converter.components import agent_record_for_component
 from mooregpt_converter.config import Settings
 from mooregpt_converter.exit_codes import ExitCode, most_severe
 from mooregpt_converter.mapping import AgentMapper
-from mooregpt_converter.models import ConvertedAgent, Issue, Readiness, SourceRecord
+from mooregpt_converter.models import ComponentKind, ConvertedAgent, Issue, Readiness, SourceRecord
 from mooregpt_converter.parsing import InputError, discover_input_files, parse_inputs
+from mooregpt_converter.sampling import load_sampling_config, sampling_config_document, select_components
 from mooregpt_converter.usage import SelectionCriteria, apply_selection, load_usage_csv
 from mooregpt_converter.validation import validate_record
 from mooregpt_converter.writer import OutputError, assign_slugs, find_conflicts, write_all
@@ -38,6 +40,8 @@ class RunOptions:
     strict: bool = False
     criteria: SelectionCriteria = field(default_factory=SelectionCriteria)
     usage_file: Path | None = None
+    selection_config: Path | None = None
+    m365_manifest_version: str | None = None
 
 
 @dataclass
@@ -70,21 +74,21 @@ def _updated_at(record: SourceRecord) -> float:
     return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else float("-inf")
 
 
-def deduplicate(records: list[SourceRecord]) -> tuple[list[SourceRecord], dict[str, str]]:
+def deduplicate(records: list[SourceRecord]) -> tuple[list[SourceRecord], dict[tuple[ComponentKind, str], str]]:
     """Keep one record per agent ID (newest ``updated_at`` wins; ties keep the first)."""
-    groups: dict[str, list[SourceRecord]] = {}
+    groups: dict[tuple[ComponentKind, str], list[SourceRecord]] = {}
     for record in records:
-        groups.setdefault(str(record.data["id"]), []).append(record)
+        groups.setdefault((record.kind, str(record.data["id"])), []).append(record)
     kept: list[SourceRecord] = []
-    notes: dict[str, str] = {}
-    for agent_id in sorted(groups):
-        group = groups[agent_id]
+    notes: dict[tuple[ComponentKind, str], str] = {}
+    for key in sorted(groups, key=lambda item: (item[0].value, item[1])):
+        group = groups[key]
         chosen = max(group, key=_updated_at)  # max() returns the first of equal maxima
         kept.append(chosen)
         if len(group) > 1:
             identical = len({_canonical(r.data) for r in group}) == 1
             others = ", ".join(r.location for r in group if r is not chosen)
-            notes[agent_id] = (
+            notes[key] = (
                 f"Agent found {len(group)} times ({'identical' if identical else 'different'} content); "
                 f"used {chosen.location}, ignored {others}."
             )
@@ -111,7 +115,7 @@ def convert_records(
     for record in unique:
         agent = mapper.map(record)
         agent.errors[:0] = validation_errors.get(id(record), [])
-        note = duplicate_notes.get(agent.source_agent_id)
+        note = duplicate_notes.get((record.kind, agent.source_agent_id))
         if note:
             agent.warn("duplicate_source", note, "id")
         agent.complexity = classify_complexity(agent)
@@ -140,14 +144,30 @@ def run(options: RunOptions, settings: Settings) -> RunResult:
     _check_paths(options)
     files = discover_input_files(options.input_path)
     parsed = parse_inputs(files, options.input_format, settings.max_input_bytes)
+    sampling_config = load_sampling_config(options.selection_config, settings.max_input_bytes)
+    selected_components, sampling_excluded = select_components(parsed.components, sampling_config)
     usage = load_usage_csv(options.usage_file, settings.max_input_bytes) if options.usage_file else None
 
-    agents, invalid_records = convert_records(parsed.records, settings, options.strict)
+    candidate_components = [
+        component for component in selected_components if component.kind in (ComponentKind.MODEL, ComponentKind.PROMPT)
+    ]
+    unsupported_components = [
+        (
+            component.source_id or component.key,
+            f"{component.kind.value} requires manual review; no code or behavior was executed.",
+        )
+        for component in selected_components
+        if component.kind not in (ComponentKind.MODEL, ComponentKind.PROMPT)
+    ]
+    records = [agent_record_for_component(component) for component in candidate_components]
+    agents, invalid_records = convert_records(records, settings, options.strict)
     invalid = parsed.invalid_files + invalid_records
     if options.strict and invalid:
         raise InputError(f"Strict mode: {len(invalid)} invalid input(s); nothing was written")
 
     selected, excluded = apply_selection(agents, options.criteria, usage)
+    excluded.extend(unsupported_components)
+    excluded.extend((component.source_id or component.key, reason) for component, reason in sampling_excluded)
     for agent in selected:
         finalize(agent)
     assign_slugs(selected)
@@ -157,10 +177,21 @@ def run(options: RunOptions, settings: Settings) -> RunResult:
         len(excluded),
         len(invalid),
     )
-    result = RunResult(selected, excluded, invalid, timestamp, _exit_code(selected, invalid), written=False)
+    codes = [_exit_code(selected, invalid)]
+    if unsupported_components:
+        codes.append(ExitCode.PARTIAL_MANUAL_ACTIONS)
+    result = RunResult(selected, excluded, invalid, timestamp, most_severe(codes), written=False)
     if options.dry_run:
         result.conflicts = find_conflicts(options.output_dir, selected)
         return result
-    write_all(options.output_dir, selected, timestamp, excluded, invalid, options.force)
+    write_all(
+        options.output_dir,
+        selected,
+        timestamp,
+        excluded,
+        invalid,
+        options.force,
+        sampling_config_document(sampling_config),
+    )
     result.written = True
     return result

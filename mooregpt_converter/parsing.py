@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from mooregpt_converter.models import SourceRecord
+from mooregpt_converter.components import component_from_record, component_kind_for_file
+from mooregpt_converter.models import SourceComponent, SourceRecord
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,7 @@ class ParseResult:
     """Records read from all input files plus files that could not be read."""
 
     records: list[SourceRecord] = field(default_factory=list)
+    components: list[SourceComponent] = field(default_factory=list)
     invalid_files: list[tuple[str, str]] = field(default_factory=list)  # (file name, reason)
 
 
@@ -97,5 +99,8 @@ def parse_inputs(files: Iterable[Path], input_format: str, max_bytes: int) -> Pa
             result.invalid_files.append((path.name, f"cannot read file: {exc.strerror}"))
             continue
         logger.debug("Read %d agent record(s) from %s", len(records), path.name)
-        result.records.extend(records)
+        for record in records:
+            typed_record = replace(record, kind=component_kind_for_file(path.name))
+            result.records.append(typed_record)
+            result.components.append(component_from_record(typed_record))
     return result

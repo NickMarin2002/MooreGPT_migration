@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from mooregpt_converter.models import Issue, SourceRecord
+from mooregpt_converter.models import ComponentKind, Issue, SourceRecord
 
 
 @dataclass
@@ -77,6 +77,8 @@ def validate_record(record: SourceRecord) -> ValidationResult:
             errors=[Issue("missing_id", "Agent record has no non-empty string 'id'", "id")],
         )
     errors = _type_errors(data, _EXPECTED_TYPES, "")
+    if record.kind is ComponentKind.PROMPT and data.get("content") is not None and not isinstance(data["content"], str):
+        errors.append(Issue("invalid_type", "Field must be a string", "content"))
     params = data.get("params")
     if isinstance(params, dict) and params.get("system") is not None and not isinstance(params["system"], str):
         errors.append(Issue("invalid_type", "Field must be a string", "params.system"))

@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 from mooregpt_converter.config import Settings
 from mooregpt_converter.models import (
     ActionPhase,
+    ComponentKind,
     ConversationStarter,
     ConvertedAgent,
     FieldStatus,
@@ -87,8 +88,14 @@ class AgentMapper:
     def map(self, record: SourceRecord) -> ConvertedAgent:
         """Map ``record`` (which must have passed :func:`validate_record`) to a ConvertedAgent."""
         data: dict[str, Any] = record.data
-        agent = ConvertedAgent(source_agent_id=str(data["id"]), source_file=record.location)
+        agent = ConvertedAgent(
+            source_agent_id=str(data["id"]),
+            source_file=record.location,
+            source_kind=record.kind,
+        )
         agent.record("id", FieldStatus.MAPPED, "agent.json:source.agent_id")
+        if record.kind is ComponentKind.PROMPT:
+            agent.record("content", FieldStatus.TRANSFORMED, "instructions.md")
         params = _as_dict(data.get("params"))
         meta = _as_dict(data.get("meta"))
 

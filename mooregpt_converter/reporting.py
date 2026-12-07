@@ -41,6 +41,7 @@ SUMMARY_COLUMNS: tuple[str, ...] = (
     "errors",
     "manual_actions",
     "source_file",
+    "source_type",
 )
 
 
@@ -50,6 +51,7 @@ def agent_document(agent: ConvertedAgent) -> JsonDict:
         "schema_version": OUTPUT_SCHEMA_VERSION,
         "source": {
             "platform": SOURCE_PLATFORM,
+            "type": agent.source_kind.value,
             "agent_id": agent.source_agent_id,
             "file": agent.source_file,
             "owner": {"id": agent.owner_id, "name": agent.owner_name},
@@ -106,6 +108,7 @@ def migration_report(agent: ConvertedAgent, timestamp: str) -> JsonDict:
     return {
         "report_schema_version": REPORT_SCHEMA_VERSION,
         "source_agent_id": agent.source_agent_id,
+        "source_component_type": agent.source_kind.value,
         "source_agent_name": agent.name,
         "source_file": agent.source_file,
         "conversion_timestamp": timestamp,
@@ -158,6 +161,7 @@ def summary_row(agent: ConvertedAgent) -> dict[str, Any]:
         "errors": len(agent.errors),
         "manual_actions": len(agent.manual_actions),
         "source_file": agent.source_file,
+        "source_type": agent.source_kind.value,
     }
 
 
@@ -166,6 +170,7 @@ def summary_document(
     timestamp: str,
     excluded: list[tuple[str, str]],
     invalid: list[tuple[str, str]],
+    selection_config: JsonDict | None = None,
 ) -> JsonDict:
     """Content of ``migration-summary.json``."""
     counts: dict[str, int] = {}
@@ -175,6 +180,7 @@ def summary_document(
         "report_schema_version": REPORT_SCHEMA_VERSION,
         "converter_version": __version__,
         "conversion_timestamp": timestamp,
+        "selection_config": selection_config,
         "totals": {
             "converted": len(agents),
             "excluded": len(excluded),

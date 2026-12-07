@@ -60,6 +60,16 @@ class ActionPhase(StrEnum):
     POST_DEPLOYMENT = "post_deployment"
 
 
+class ComponentKind(StrEnum):
+    """Kinds of OpenWebUI components understood by the shared input layer."""
+
+    MODEL = "models"
+    PROMPT = "prompts"
+    FUNCTION = "functions"
+    TOOL = "tools"
+    SKILL = "skills"
+
+
 @dataclass(frozen=True)
 class SourceRecord:
     """One raw agent object read from an export file."""
@@ -67,11 +77,30 @@ class SourceRecord:
     data: Any
     source_file: Path
     index: int
+    kind: ComponentKind = ComponentKind.MODEL
 
     @property
     def location(self) -> str:
         """Human-readable location without leaking the full local path."""
         return f"{self.source_file.name}[{self.index}]"
+
+
+@dataclass(frozen=True)
+class SourceComponent:
+    """Format-neutral view of one OpenWebUI component with its source record retained."""
+
+    kind: ComponentKind
+    source_id: str | None
+    name: str | None
+    description: str | None
+    instructions: str | None
+    active: bool | None
+    dependencies: tuple[str, ...]
+    source_record: SourceRecord
+
+    @property
+    def key(self) -> str:
+        return f"{self.kind}:{self.source_id or self.source_record.index}"
 
 
 @dataclass(frozen=True)
@@ -214,6 +243,7 @@ class ConvertedAgent:
 
     source_agent_id: str
     source_file: str
+    source_kind: ComponentKind = ComponentKind.MODEL
     name: str | None = None
     description: str | None = None
     instructions: str | None = None

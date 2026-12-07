@@ -1,0 +1,6 @@
+{
+  "seed": 42,
+  "limits": {"models": 5, "prompts": 5, "functions": 2, "tools": 2, "skills": 2},
+  "include_inactive": true,
+  "manifest_version": "1.19"
+}

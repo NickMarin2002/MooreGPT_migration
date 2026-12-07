@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from mooregpt_converter import __version__
@@ -19,6 +19,8 @@ from mooregpt_converter.deploy import (
     load_bundles,
 )
 from mooregpt_converter.exit_codes import ExitCode, most_severe
+from mooregpt_converter.m365_export import OUTPUT_TYPE as M365_OUTPUT_TYPE
+from mooregpt_converter.m365_export import run_declarative_agent_export
 from mooregpt_converter.models import Complexity, Readiness
 from mooregpt_converter.parsing import SUPPORTED_FORMATS, InputError
 from mooregpt_converter.pipeline import RunOptions, RunResult, run
@@ -31,7 +33,7 @@ logger = logging.getLogger("mooregpt_converter")
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="mooregpt_converter",
-        description="Convert MooreGPT agent exports into a Copilot Studio migration format.",
+        description="Convert MooreGPT/OpenWebUI exports to a selected Microsoft Copilot output format.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -45,6 +47,21 @@ def build_parser() -> argparse.ArgumentParser:
     convert.add_argument("--strict", action="store_true", help="Unknown fields and invalid inputs are errors.")
     convert.add_argument("--verbose", "-v", action="store_true", help="Debug logging (never logs prompt text).")
     convert.add_argument("--usage-file", type=Path, help="CSV export of AgentMigratieTabel (usage/priority).")
+    convert.add_argument(
+        "--selection-config",
+        type=Path,
+        help="JSON config for seeded per-type sampling (compatible with source config/migration.json).",
+    )
+    convert.add_argument(
+        "--output-type",
+        choices=OUTPUT_TYPES,
+        default="copilot-studio",
+        help="Output format (default: copilot-studio).",
+    )
+    convert.add_argument(
+        "--m365-manifest-version",
+        help="Teams app manifest version for m365 output; overrides the selection config value.",
+    )
     convert.add_argument("--agent-id", action="append", default=[], help="Only this agent ID (repeatable).")
     convert.add_argument("--priority", action="append", default=[], choices=PRIORITIES, help="Only P1/P2/P3.")
     convert.add_argument(
@@ -91,6 +108,20 @@ def _print_convert_result(result: RunResult, dry_run: bool) -> None:
     )
 
 
+def _run_copilot_studio(options: RunOptions, settings: Settings) -> ExitCode:
+    result = run(options, settings)
+    _print_convert_result(result, options.dry_run)
+    return result.exit_code
+
+
+OutputRunner = Callable[[RunOptions, Settings], ExitCode]
+OUTPUT_ADAPTERS: dict[str, OutputRunner] = {
+    "copilot-studio": _run_copilot_studio,
+    M365_OUTPUT_TYPE: run_declarative_agent_export,
+}
+OUTPUT_TYPES = tuple(OUTPUT_ADAPTERS)
+
+
 def cmd_convert(args: argparse.Namespace, settings: Settings) -> ExitCode:
     criteria = SelectionCriteria(
         agent_ids=frozenset(args.agent_id),
@@ -107,10 +138,10 @@ def cmd_convert(args: argparse.Namespace, settings: Settings) -> ExitCode:
         strict=args.strict,
         criteria=criteria,
         usage_file=args.usage_file,
+        selection_config=args.selection_config,
+        m365_manifest_version=args.m365_manifest_version,
     )
-    result = run(options, settings)
-    _print_convert_result(result, args.dry_run)
-    return result.exit_code
+    return OUTPUT_ADAPTERS[args.output_type](options, settings)
 
 
 def _make_adapter(args: argparse.Namespace, settings: Settings) -> DeploymentAdapter:

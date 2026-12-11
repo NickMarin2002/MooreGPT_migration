@@ -1,0 +1,30 @@
+{
+  "run": {
+    "name": "m365-test",
+    "input": "data/MooreGPT",
+    "output_root": "output",
+    "output_type": "m365-declarative-agent",
+    "folder_name": "{timestamp}_{name}"
+  },
+  "selection": {
+    "seed": 42,
+    "limits": {"models": 5, "prompts": 5, "functions": 2, "tools": 2, "skills": 2},
+    "include_inactive": true
+  },
+  "m365": {
+    "manifest_version": "1.19"
+  },
+  "validation": {
+    "enabled": true,
+    "fail_on_error": true,
+    "steps": [
+      {
+        "name": "wiqd-package",
+        "applies_to": "package",
+        "output_types": ["m365-declarative-agent"],
+        "command": ["wiqd", "plugin", "validate", "--mode", "package", "--package-file", "{artifact}"],
+        "timeout_seconds": 600
+      }
+    ]
+  }
+}

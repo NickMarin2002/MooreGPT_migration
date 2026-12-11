@@ -1,0 +1,19 @@
+{
+  "run": {
+    "name": "copilot-studio-test",
+    "input": "data/MooreGPT",
+    "output_root": "output",
+    "output_type": "copilot-studio",
+    "folder_name": "{timestamp}_{name}"
+  },
+  "selection": {
+    "seed": 42,
+    "limits": {"models": 5, "prompts": 5, "functions": 2, "tools": 2, "skills": 2},
+    "include_inactive": true
+  },
+  "validation": {
+    "enabled": false,
+    "fail_on_error": true,
+    "steps": []
+  }
+}

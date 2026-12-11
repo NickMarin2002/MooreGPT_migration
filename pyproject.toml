@@ -14,7 +14,7 @@ dependencies = []
 mooregpt-converter = "mooregpt_converter.cli:main"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["."]
 include = ["mooregpt_converter*"]
 
 [tool.pytest.ini_options]
@@ -35,7 +35,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["src/mooregpt_converter", "tests"]
+files = ["mooregpt_converter", "tests"]
 
 [[tool.mypy.overrides]]
 module = "tests.*"

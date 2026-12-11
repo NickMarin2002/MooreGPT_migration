@@ -17,6 +17,7 @@ Per component legt de tool vast wat automatisch over kan en wat handmatig moet w
 - [Gebruik (CLI)](#gebruik-cli)
 - [Verwacht MooreGPT-exportformaat](#verwacht-mooregpt-exportformaat)
 - [Output](#output)
+- [Runs, validatie en rapporten](#runs-validatie-en-rapporten)
 - [Mapping naar Copilot Studio](#mapping-naar-copilot-studio)
 - [Complexiteit, readiness en exitcodes](#complexiteit-readiness-en-exitcodes)
 - [Dry-run en strict mode](#dry-run-en-strict-mode)
@@ -29,7 +30,7 @@ Per component legt de tool vast wat automatisch over kan en wat handmatig moet w
 
 ## Architectuur
 
-De code staat in `src/mooregpt_converter/` en scheidt broninvoer, migratielogica en uitvoerformaten:
+De code staat in `mooregpt_converter/` en scheidt broninvoer, migratielogica en uitvoerformaten:
 
 ```
 MooreGPT JSON
@@ -47,10 +48,22 @@ migration/  ── gedeelde mapping, selectie en conversiecoördinatie
 ConvertedAgent  ── models.py
     │
     ▼
-outputs/  ── OutputHandler-contract + registry, gekozen met --output-type
+exporters/  ── Exporter-contract + registry, gekozen met --output-type
     ├── copilot_studio/          hand-offbestanden en migratierapporten
-    └── m365_declarative_agent  Microsoft 365 app-pakketten
+    └── m365_declarative_agent/  Microsoft 365 app-pakketten (ZIP)
+    │
+    ▼
+runs/  ── run-config, runmap per run, externe validatie (bijv. wiqd) en rapporten
+
+deployment/  ── losse stap ná conversie (noop- en file-adapter)
 ```
+
+| Map | Inhoud |
+|---|---|
+| `mooregpt_converter/` | Alle Python-code (de tool zelf) |
+| `config/` | Run-configs: `m365_test.json` (M365-pakketten + wiqd-validatie) en `copilot_studio_test.json` (Copilot Studio-handoff) |
+| `data/` | Echte MooreGPT-exports (niet in git) |
+| `output/` | Alleen gegenereerde runs, één map per run (niet in git) |
 
 De modellen beschrijven de grenzen tussen de stappen:
 
@@ -58,13 +71,13 @@ De modellen beschrijven de grenzen tussen de stappen:
   componenttype; zo blijft de herkomst beschikbaar.
 - `SourceComponent` is de genormaliseerde, uitvoer-neutrale weergave: identiteit, naam,
   beschrijving, instructies, activiteit, afhankelijkheden en de verwijzing naar het bronrecord.
-- `ConvertedAgent` is het gedeelde conversieaggregate voor uitvoerhandlers. Het bevat de
+- `ConvertedAgent` is het gedeelde conversieaggregate voor de exporters. Het bevat de
   doelgerichte agentvelden, usage-metadata, veldstatussen, waarschuwingen/fouten, handmatige
   acties en afgeleide complexiteit/readiness.
 
 Kleinere value objects in `models.py` leggen onder meer kennisbronnen, tools, veldstatussen en
 validatie-issues vast. `MooreGPTExportParser` maakt `SourceRecord`- en `SourceComponent`-objecten;
-elke uitvoerhandler implementeert het `OutputHandler`-contract en kan de gedeelde invoer- en
+elke exporter implementeert het `Exporter`-contract (`exporters/base.py`) en kan de gedeelde invoer- en
 migratielogica hergebruiken. Een extra uitvoerformaat kan worden toegevoegd als handler en in de
 registry worden geregistreerd. De deployment-adapters blijven een aparte stap na conversie.
 Omgevingsinstellingen staan in `config.py` en komen uit environment variables (zie `.env.example`).
@@ -86,32 +99,34 @@ Na installatie is de tool vanuit elke map te gebruiken met `python -m mooregpt_c
 ## Gebruik (CLI)
 
 ```bash
-# Map met exports (alle *.json, niet-recursief), eerst als dry-run
-python -m mooregpt_converter convert --input ./exports --output ./converted --dry-run
+# Alles uit de config: input, naam, outputtype, selectie en validatie. Eerst als dry-run.
+python -m mooregpt_converter convert --config config/m365_test.json --dry-run
+python -m mooregpt_converter convert --config config/m365_test.json
+python -m mooregpt_converter convert --config config/copilot_studio_test.json
 
-# Echte conversie
-python -m mooregpt_converter convert --input ./exports --output ./converted
+# Zelfde config, andere naam voor de runmap (bijv. om een experiment te herkennen)
+python -m mooregpt_converter convert --config config/m365_test.json --run-name limiet-10
 
-# Eén bestand
-python -m mooregpt_converter convert --input ./exports/models-export.json --output ./converted
+# Validatie opnieuw draaien op een bestaande run (gebruikt de config.json-kopie in die run)
+python -m mooregpt_converter validate --run output/20261207-143005_m365-test
 
-# Microsoft 365 declarative-agent ZIP-pakketten in plaats van Copilot Studio-handoffbestanden
-python -m mooregpt_converter convert --input ./exports --output ./converted --output-type m365-declarative-agent
+# Zonder config: map met exports (alle *.json, niet-recursief)
+python -m mooregpt_converter convert --input ./exports --output-type m365-declarative-agent
 
-# Reproducibly sample per export type using the source project's config file
-python -m mooregpt_converter convert --input ./exports --output ./converted --selection-config ../source/config/migration.json
-
-# Het synthetische voorbeeld uit deze repo
+# In precies deze map schrijven, zonder runmap (bijv. voor scripts of de deploy-stap)
 python -m mooregpt_converter convert --input examples/exports/example-agents.json --output ./converted
 ```
 
 | Optie | Betekenis |
 |---|---|
-| `--input` | Exportbestand of map met `*.json`-exports (verplicht) |
-| `--output` | Outputmap (verplicht, moet verschillen van de input) |
-| `--output-type` | `copilot-studio` (standaard) of `m365-declarative-agent` |
+| `--config` | Run-config (zie [Runs, validatie en rapporten](#runs-validatie-en-rapporten)); `--selection-config` is een verouderde alias |
+| `--input` | Exportbestand of map met `*.json`-exports (standaard `run.input` uit de config) |
+| `--run-name` | Naam in de runmap (standaard `run.name` uit de config, anders het outputtype) |
+| `--output-root` | Map waarin de runmappen komen (standaard `run.output_root`, anders `./output`) |
+| `--output` | Schrijf in precies deze map in plaats van een nieuwe runmap (moet verschillen van de input) |
+| `--no-validate` | De validatiestappen uit de config overslaan |
+| `--output-type` | `copilot-studio` (standaard) of `m365-declarative-agent`; overschrijft `run.output_type` |
 | `--m365-manifest-version` | Teams-manifestversie voor `m365-declarative-agent` (standaard `1.19`) |
-| `--selection-config` | Optionele JSON-config voor seeded sampling per componenttype; compatibel met `source/config/migration.json` |
 | `--dry-run` | Volledige conversie en rapportage op het scherm, maar er wordt niets geschreven |
 | `--force` | Bestaande output van **deze** agents en de samenvatting overschrijven |
 | `--format` | `auto` (standaard) of `json`. Andere formaten worden bewust niet ondersteund (zie beperkingen) |
@@ -144,13 +159,13 @@ uitgevoerd. De Microsoft 365-uitvoer maakt alleen pakketten voor prompts en niet
 met expliciete instructies binnen de ingestelde limiet. Modelinstellingen, knowledge, tools,
 functies, skills, rechten en afhankelijkheden worden niet functioneel overgezet.
 
-Zonder `--selection-config` worden er geen willekeurige limieten toegepast. Met die optie worden
+Zonder `selection`-sectie in de config worden er geen willekeurige limieten toegepast. Met die sectie worden
 componenten per type reproduceerbaar gesampled met `seed` en `limits`; `include_inactive: false`
 sluit expliciet inactieve records uit. Componenten buiten de steekproef staan met reden in de
 uitsluitingen, en het toegepaste selectiebeleid wordt in de rapportage opgenomen. Target's
 `--agent-id`, usage-, complexiteits- en active-only-filters blijven aanvullend beschikbaar.
 Die target-filters verfijnen de steekproef; sampling vindt dus eerst plaats.
-`manifest_version` uit de config wordt gebruikt door de Microsoft 365-uitvoer, tenzij
+`m365.manifest_version` uit de config wordt gebruikt door de Microsoft 365-uitvoer, tenzij
 `--m365-manifest-version` expliciet is opgegeven.
 
 ```jsonc
@@ -200,8 +215,8 @@ converted/
 bijvoorbeeld `notulen-assistent-voorbeeld-bcdcb9fd`. De slug is uniek, stabiel en veilig op
 Windows en Linux. Volledige voorbeeldoutput staat in [examples/converted-example/](examples/converted-example/).
 
-Met `--output-type m365-declarative-agent` schrijft de converter in plaats daarvan onder
-`m365-declarative-agent/`: `packages/*.zip` met `manifest.json`, `declarativeAgent.json`,
+Met `--output-type m365-declarative-agent` schrijft de converter in plaats daarvan
+`packages/*.zip` met `manifest.json`, `declarativeAgent.json`,
 iconen en `migration-provenance.json`, plus `reports/inventory.json`, `selected.json` en
 `result.json`. De lokale pakketcontrole controleert alleen de ZIP-structuur; valideer het pakket
 met actuele Microsoft-schema's en in een testtenant voordat je het gebruikt. De manifestmetadata
@@ -229,6 +244,65 @@ Elk rapport bevat ten minste `source_agent_id`, `source_agent_name`, `conversion
 `complexity` en `recommended_next_step`. Daarnaast bevat het `field_statuses` (status, doel en
 toelichting per bronveld), `requires_manual_review_fields`, `missing_fields`,
 `usage_filter_status` en `usage`.
+
+## Runs, validatie en rapporten
+
+Elke `convert` krijgt een eigen map, zodat runs nooit door elkaar lopen:
+
+```
+output/
+  runs.csv                                  één regel per run (Excel: puntkomma, UTF-8 BOM)
+  20261207-143005_m365-test/
+    REPORT.md                               leesbaar overzicht: resultaat, artefacten × validatie, problemen
+    run.json                                hetzelfde als JSON (input, filters, tellingen, alle validatieresultaten)
+    config.json                             kopie van de gebruikte config
+    packages/*.zip                          (m365) of <agent-slug>/ (copilot-studio)
+    reports/                                (m365) inventory.json, selected.json, result.json
+    validation/<stap>/<artefact>.log        volledige stdout/stderr per validatie-aanroep
+```
+
+De mapnaam komt uit `run.folder_name` (standaard `{timestamp}_{name}`; beschikbaar:
+`{timestamp}`, `{date}`, `{time}`, `{name}`, `{output_type}`). Bestaat de map al, dan krijgt
+de nieuwe run `-2`, `-3`, … erachter. `--output` schrijft juist in één vaste map: dan worden
+`run.json` en `REPORT.md` wel geschreven, maar komt er geen regel in `runs.csv`.
+
+`config/m365_test.json` (alle secties optioneel; relatieve paden gelden vanaf de map waarin je
+het commando start):
+
+```jsonc
+{
+  "run": {
+    "name": "m365-test",                       // komt in de mapnaam
+    "input": "data/MooreGPT",
+    "output_root": "output",
+    "output_type": "m365-declarative-agent",
+    "folder_name": "{timestamp}_{name}"
+  },
+  "selection": { "seed": 42, "limits": { "models": 5, "prompts": 5 }, "include_inactive": true },
+  "m365": { "manifest_version": "1.19" },
+  "validation": {
+    "enabled": true,
+    "fail_on_error": true,                     // mislukte validatie => exitcode 5
+    "steps": [
+      {
+        "name": "wiqd-package",
+        "applies_to": "package",               // package (ZIP) | agent (map) | run (één keer)
+        "output_types": ["m365-declarative-agent"],
+        "command": ["wiqd", "plugin", "validate", "--mode", "package", "--package-file", "{artifact}"],
+        "timeout_seconds": 600
+      }
+    ]
+  }
+}
+```
+
+Validatiestappen zijn gewone commando's. Ze draaien zonder shell, per artefact, vanuit de map
+waarin je het commando start. Placeholders: `{artifact}` (pad, relatief aan de werkmap als dat
+kan), `{artifact_name}`, `{run_dir}` en `{output_type}`. Exitcode 0 telt als `passed`, elke
+andere code als `failed`. Een ontbrekend programma geeft `error`, een te lange run `timeout`.
+Let op: `wiqd --mode package` uploadt het ZIP-bestand en kan een Core-login nodig hebben. Het
+oude platte formaat (`seed`/`limits`/`include_inactive`/`manifest_version` op het hoogste
+niveau) wordt nog steeds geaccepteerd.
 
 ## Mapping naar Copilot Studio
 
@@ -281,8 +355,9 @@ een beeldmodel als bronmodel worden ze een pre-deployment-actie.
 | 2 | Ongeldige invoer (pad bestaat niet, kapotte JSON, record zonder ID, ongeldige instelling) |
 | 3 | Gedeeltelijk geslaagd: ten minste één agent heeft handmatige vervolgacties |
 | 4 | Ten minste één agent is `blocked` |
+| 5 | Ten minste één validatiestap is mislukt (alleen als `validation.fail_on_error` aan staat) |
 
-Bij meerdere agents geldt de ernstigste code (1 > 2 > 4 > 3 > 0). Zonder `--strict` worden
+Bij meerdere agents geldt de ernstigste code (1 > 2 > 5 > 4 > 3 > 0). Zonder `--strict` worden
 geldige bestanden ook verwerkt als een ander bestand ongeldig is. De ongeldige invoer staat dan
 in `migration-summary.json`.
 

@@ -4,7 +4,7 @@
 
 De converter en deployment zijn bewust gescheiden. `convert` schrijft alleen bestanden.
 `deploy` geeft geconverteerde agentmappen door aan een adapter die de interface
-`DeploymentAdapter` implementeert (`mooregpt_converter/deploy/base.py`):
+`DeploymentAdapter` implementeert (`mooregpt_converter/deployment/base.py`):
 
 ```python
 class DeploymentAdapter(Protocol):
@@ -60,5 +60,5 @@ Exitcodes van `deploy`:
    `Copilot-agent / URL` van de master kan worden bijgewerkt.
 6. **Tests** tegen een niet-productie-environment. Unit-tests mocken de adapter.
 
-Een nieuwe adapter wordt toegevoegd als klasse in `mooregpt_converter/deploy/`, geregistreerd in
+Een nieuwe adapter wordt toegevoegd als klasse in `mooregpt_converter/deployment/`, geregistreerd in
 `ADAPTERS` en `cli._make_adapter`. De converter zelf hoeft daarvoor niet te worden aangepast.

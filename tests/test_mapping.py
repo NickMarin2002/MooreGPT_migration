@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from mooregpt_converter.config import Settings
+from mooregpt_converter.exporters.copilot_studio.reporting import migration_report
 from mooregpt_converter.inputs.validation import validate_record
 from mooregpt_converter.migration.classification import finalize
 from mooregpt_converter.migration.mapping import AgentMapper, epoch_to_iso
@@ -20,7 +21,6 @@ from mooregpt_converter.models import (
     Readiness,
     SourceRecord,
 )
-from mooregpt_converter.outputs.copilot_studio.reporting import migration_report
 from tests.conftest import make_agent
 
 

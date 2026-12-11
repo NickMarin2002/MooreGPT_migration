@@ -88,7 +88,7 @@ def test_m365_adapter_packages_candidates_without_exporting_tool_code(tmp_path: 
     )
 
     assert code == 3
-    adapter_dir = output_dir / "m365-declarative-agent"
+    adapter_dir = output_dir
     result = read_json(adapter_dir / "reports" / "result.json")
     assert len(result["packages"]) == 2
     assert result["manual_review"][0]["key"] == "tools:tool-1"
@@ -123,7 +123,7 @@ def test_m365_adapter_enforces_manifest_instruction_limit(tmp_path: Path, monkey
     )
 
     assert code == 3
-    result = read_json(tmp_path / "m365" / "m365-declarative-agent" / "reports" / "result.json")
+    result = read_json(tmp_path / "m365" / "reports" / "result.json")
     assert not result["packages"]
     assert "8000-character limit" in result["manual_review"][0]["reason"][-1]
 
@@ -238,7 +238,7 @@ def test_source_selection_config_is_used_by_m365_adapter(tmp_path: Path) -> None
     )
 
     assert code == 0
-    adapter_dir = output_dir / "m365-declarative-agent"
+    adapter_dir = output_dir
     result = read_json(adapter_dir / "reports" / "result.json")
     assert len(result["packages"]) == 1
     assert not result["manual_review"]

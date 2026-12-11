@@ -8,7 +8,7 @@ import pytest
 
 from mooregpt_converter.cli import main
 from mooregpt_converter.config import ConfigError, Settings
-from mooregpt_converter.outputs.deployment import load_bundles
+from mooregpt_converter.deployment import load_bundles
 from tests.conftest import FIXTURES, read_json
 
 

@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 from mooregpt_converter.cli import main
-from mooregpt_converter.outputs.copilot_studio.writer import AGENT_FILES, make_slug
+from mooregpt_converter.exporters.copilot_studio.writer import AGENT_FILES
+from mooregpt_converter.exporters.files import make_slug
 from tests.conftest import FIXTURES, make_agent, read_json, write_json
 
 
@@ -23,10 +24,13 @@ def only_agent_dir(output: Path) -> Path:
     return dirs[0]
 
 
-def tree_hash(root: Path) -> str:
+RUN_REPORTS = frozenset({"run.json", "REPORT.md"})
+
+
+def tree_hash(root: Path, exclude: frozenset[str] = frozenset()) -> str:
     digest = hashlib.sha256()
     for path in sorted(root.rglob("*")):
-        if path.is_file():
+        if path.is_file() and path.name not in exclude:
             digest.update(path.relative_to(root).as_posix().encode())
             digest.update(path.read_bytes())
     return digest.hexdigest()
@@ -240,7 +244,8 @@ def test_force_refuses_to_delete_foreign_directory(tmp_path: Path) -> None:
 def test_output_is_deterministic(tmp_path: Path) -> None:
     run_convert("--input", FIXTURES, "--output", tmp_path / "one")
     run_convert("--input", FIXTURES, "--output", tmp_path / "two")
-    assert tree_hash(tmp_path / "one") == tree_hash(tmp_path / "two")
+    # run.json/REPORT.md record the run itself (folder, duration); the conversion output must be identical.
+    assert tree_hash(tmp_path / "one", RUN_REPORTS) == tree_hash(tmp_path / "two", RUN_REPORTS)
 
 
 def test_input_files_never_modified(tmp_path: Path) -> None:
